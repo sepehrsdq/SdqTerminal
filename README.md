@@ -13,6 +13,10 @@
 
   <br>
 
+  <img src="docs/banner.png" width="100%" alt="SdqTerminal banner: the terminal window beside the logotype, with Persian, Arabic and English output">
+
+  <br>
+
   ## دانلود مستقیم فایل نصب · Direct Setup Download
 
   **آخرین نسخه مخصوص ویندوز ۱۰ و ۱۱ — بدون نیاز به نصب جداگانه .NET**
@@ -23,13 +27,13 @@
 
   ### [⬇️ Get the latest published release](https://github.com/sepehrsdq/SdqTerminal/releases/latest)
 
-  [وب‌سایت رسمی · Official website](https://sepehrsdq.github.io/SdqTerminal/) · [مشاهده همه نسخه‌ها · View all releases](https://github.com/sepehrsdq/SdqTerminal/releases)
+  [مشاهده همه نسخه‌ها · View all releases](https://github.com/sepehrsdq/SdqTerminal/releases)
 
   <br>
 
   <img src="screenshots/main.png"
        width="900"
-       alt="SdqTerminal running OpenAI Codex with English, Persian and Arabic output">
+       alt="SdqTerminal running a PowerShell session with English, Persian and Arabic output">
 
   **نمای اصلی SdqTerminal در ویندوز · SdqTerminal main window on Windows**
 </div>
@@ -138,18 +142,23 @@ Developer reference: [repository layout and build paths](docs/project-layout.md)
 
 ### Screenshots
 
-#### Main application — OpenAI Codex
+#### Main application
 
-The main screenshot shows a real Codex session rendering English, Persian and Arabic
-inside SdqTerminal with Smart RTL enabled.
+A PowerShell session with English, Persian and Arabic output in SdqTerminal,
+with Smart RTL enabled. Command lines stay left-to-right; Persian and Arabic
+lines are right-aligned and keep their numbers and punctuation in place.
 
-![SdqTerminal running OpenAI Codex with English, Persian and Arabic text](screenshots/main.png)
+![SdqTerminal running a PowerShell session with English, Persian and Arabic text](screenshots/main.png)
 
 #### Renderer test scenarios
 
 ![SdqTerminal Windows terminal emulator with Persian and Arabic RTL support](screenshots/rtl-terminal-main-window.png)
 
 ![SdqTerminal displaying Persian and Arabic mixed-direction demo output](screenshots/rtl-terminal-persian-rtl-cli.png)
+
+![SdqTerminal dark theme with the ANSI palette](screenshots/rtl-terminal-dark-palette.png)
+
+![SdqTerminal light theme with the ANSI palette](screenshots/rtl-terminal-light.png)
 
 ### System Requirements
 
@@ -302,7 +311,7 @@ On Windows 11, the current registry integration may appear under **Show more opt
 
 - Theme switching currently covers the main window; settings, guide and update dialogs retain their own styling. Light mode preserves explicit RGB and extended palette colors, so applications may need their own light theme for readable output.
 - The terminal ships Microsoft.Windows.Console.ConPTY 1.25.260930003 in the `ConPty` directory. Keep that directory next to the executable, including for single-file publishes; the installer includes it.
-- Persian combining marks and ZWNJ use grapheme widths in both ConPTY and the terminal buffer. This prevents spaces being overwritten when Codex/TUI output is repainted.
+- Persian combining marks and ZWNJ use grapheme widths in both ConPTY and the terminal buffer. This prevents spaces being overwritten when a full-screen TUI repaints its output.
 - Smart RTL wraps complete words in automatically wrapped Persian paragraphs. Explicit application line breaks, alternate screens and mouse-tracking grids are preserved. A token wider than the terminal still requires a character break.
 - The eye button beside SMART RTL opens a styled HTML preview in your default browser. Settings selects the current page, recent content (two pages before the viewport through the end), or all retained history. The preview opens at the bottom and older preview files are cleaned up. Soft wraps are joined for browser word wrapping; explicit line breaks are retained. Files stay locally under the temporary SdqTerminal/Previews directory.
 - Windows 7 is not supported.
@@ -321,12 +330,17 @@ dotnet run --project tests/SdqTerminal.RenderTests -c Release -- --window-smoke
 ```
 
 The optional `--window-smoke` check briefly opens a shell-free test window and
-checks context-menu key down/up, maximized work-area bounds and minimize/restore.
-To regenerate the two renderer-test screenshots with deterministic demo content:
+checks context-menu key up/down, maximized work-area bounds and minimize/restore.
+To regenerate the README images with deterministic demo content:
 
 ```powershell
 dotnet run --project tests/SdqTerminal.RenderTests -c Release -- --screenshots
+dotnet run --project tests/SdqTerminal.RenderTests -c Release -- --banner
 ```
+
+The first command rewrites the five screenshots in `screenshots/`; the second
+rebuilds `docs/banner.png` from a fresh render of the window. Run both after a
+visual change.
 
 See [renderer architecture and verification notes](docs/renderer.md).
 
