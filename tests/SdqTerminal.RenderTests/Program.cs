@@ -98,8 +98,10 @@ internal static partial class Program
         CheckCodexPersian();
         CheckItalic();
         CheckThemes();
+        CheckGlassContrast();
         CheckPersianWordWrapAndHtml();
         CheckApplicationOwnedBidi();
+        CheckApplicationLayoutDetection();
         CheckPreviewAndScrollCache();
         CheckPanes();
         CheckTabMenusAndColors();
@@ -394,7 +396,7 @@ internal static partial class Program
         Console.WriteLine("PASS seamless blocks at 96/120/144 DPI, stale-pixel redraw and stable viewport width");
     }
 
-    private static RenderTargetBitmap Render(TerminalView view, TerminalSnapshot snapshot, string name, double dpi = 96, bool smartRtl = true, bool rowRtl = false)
+    internal static RenderTargetBitmap Render(TerminalView view, TerminalSnapshot snapshot, string name, double dpi = 96, bool smartRtl = true, bool rowRtl = false)
     {
         view.Present(snapshot, smartRtl, 10.8, 25, false, rowRtl);
         view.Measure(new Size(800, 420)); view.Arrange(new Rect(0, 0, 800, 420));

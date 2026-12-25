@@ -50,6 +50,11 @@ public sealed record TerminalLine(
     public int? ParagraphStart { get; init; }
     public int? ParagraphEnd { get; init; }
 
+    // The application placed this row's words at explicit columns itself, which
+    // is what a tool that already laid out right-to-left text does. Applying
+    // the terminal's bidi layout again would mirror it a second time.
+    public bool ApplicationLayout { get; init; }
+
     internal bool ContainsRightToLeft =>
         SmartRtl.ContainsRightToLeft(Runs);
 }
@@ -95,8 +100,9 @@ public sealed class TerminalBuffer
     ];
 
     // Reported to applications that query the default colors (OSC 10/11/12).
-    public static TerminalColor DefaultForeground { get; set; } = new(230, 230, 230);
-    public static TerminalColor DefaultBackground { get; set; } = new(12, 12, 12);
+    // AppTheme.Apply keeps these in step with the active theme.
+    public static TerminalColor DefaultForeground { get; set; } = new(224, 228, 240);
+    public static TerminalColor DefaultBackground { get; set; } = new(14, 15, 20);
 
     private readonly object _syncRoot = new();
     private readonly StringBuilder _csi = new();
@@ -110,6 +116,8 @@ public sealed class TerminalBuffer
     private Cell[,]? _snapshotCells;
     private TerminalLine?[] _snapshotLines = [];
     private bool[] _wrappedFromPrevious;
+    private bool[] _appPositionedRows;
+    private int _columnJumpRow = -1, _columnJumpColumn = -1;
     private int _columns;
     private int _rows;
     private int _cursorColumn;
@@ -150,6 +158,7 @@ public sealed class TerminalBuffer
         _scrollBottom = _rows - 1;
         _cells = new Cell[_rows, _columns];
         _wrappedFromPrevious = new bool[_rows];
+        _appPositionedRows = new bool[_rows];
         ClearAll();
     }
 
@@ -189,9 +198,13 @@ public sealed class TerminalBuffer
             var resizedWrapState = ResizeWrapState(
                 _wrappedFromPrevious,
                 rows);
+            var resizedLayoutState = ResizeWrapState(
+                _appPositionedRows,
+                rows);
 
             _cells = resized;
             _wrappedFromPrevious = resizedWrapState;
+            _appPositionedRows = resizedLayoutState;
 
             if (_savedMainScreen is { } saved)
             {
@@ -551,6 +564,7 @@ public sealed class TerminalBuffer
                 break;
             case 'G':
             case '`':
+                NoteApplicationLayout(GetParameter(parameters, 0, 1) - 1);
                 _cursorColumn = GetParameter(parameters, 0, 1) - 1;
                 break;
             case 'd':
@@ -559,6 +573,7 @@ public sealed class TerminalBuffer
             case 'H':
             case 'f':
                 _cursorRow = GetRowPosition(parameters, 0);
+                NoteApplicationLayout(GetParameter(parameters, 1, 1) - 1);
                 _cursorColumn = GetParameter(parameters, 1, 1) - 1;
                 break;
             case 'J':
@@ -650,6 +665,55 @@ public sealed class TerminalBuffer
     {
         var row = GetParameter(parameters, index, 1) - 1;
         return _originMode ? _scrollTop + row : row;
+    }
+
+    private void NoteApplicationLayout(int column)
+    {
+        // Remember the column jump itself; the row is only marked once the
+        // application actually writes right-to-left text after the jump.
+        _columnJumpRow = _cursorRow;
+        _columnJumpColumn = column;
+    }
+
+    private void MarkApplicationLayout(Rune rune)
+    {
+        if (!IsStrongRtlLetter(rune))
+            return;
+        // A tool that lays out right-to-left text itself writes a word, then
+        // jumps to an exact column to write the next one. The jump lands right
+        // after right-to-left text already on the row, and more follows. A
+        // shell prints a prompt in one piece, and an editor that merely parks
+        // the cursor inside a line writes nothing after the jump.
+        var jumped = _columnJumpRow == _cursorRow && _columnJumpColumn == _cursorColumn &&
+            RowHasRightToLeftBefore(_cursorRow, _cursorColumn);
+        _columnJumpRow = -1;
+        if (jumped) _appPositionedRows[_cursorRow] = true;
+    }
+
+    private bool RowHasRightToLeftBefore(int row, int column)
+    {
+        for (var index = Math.Min(column, _columns) - 1; index >= 0; index--)
+        {
+            var cell = _cells[row, index];
+            if (cell.Continuation || cell.Text.Length == 0) continue;
+            var rune = Rune.GetRuneAt(cell.Text, 0);
+            if (IsStrongRtlLetter(rune)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsStrongRtlLetter(Rune rune)
+    {
+        if (Rune.GetUnicodeCategory(rune) is not (
+                UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or
+                UnicodeCategory.TitlecaseLetter or UnicodeCategory.ModifierLetter or UnicodeCategory.OtherLetter))
+            return false;
+        var value = rune.Value;
+        return value is >= 0x0590 and <= 0x08ff
+            or >= 0xfb1d and <= 0xfdff
+            or >= 0xfe70 and <= 0xfeff
+            or >= 0x10800 and <= 0x10fff
+            or >= 0x1e800 and <= 0x1eeff;
     }
 
     private void HandleDeviceStatusReport(
@@ -774,6 +838,8 @@ public sealed class TerminalBuffer
             AppendCombiningCharacter(text);
             return;
         }
+
+        MarkApplicationLayout(rune);
 
         if (_wrapPending)
         {
@@ -1138,6 +1204,9 @@ public sealed class TerminalBuffer
                 _autoWrapMode);
             _cells = new Cell[_rows, _columns];
             _wrappedFromPrevious = new bool[_rows];
+            // Layout marks only exist on the alternate screen, so the saved
+            // main screen never carries any and needs none restored.
+            _appPositionedRows = new bool[_rows];
             Fill(_cells);
             _alternateScreenActive = true;
             _currentStyle = default;
@@ -1243,6 +1312,7 @@ public sealed class TerminalBuffer
             CopyRow(row + count, row);
             _wrappedFromPrevious[row] =
                 _wrappedFromPrevious[row + count];
+            _appPositionedRows[row] = _appPositionedRows[row + count];
         }
 
         for (var row = bottom - count + 1; row <= bottom; row++)
@@ -1258,6 +1328,7 @@ public sealed class TerminalBuffer
             CopyRow(row - count, row);
             _wrappedFromPrevious[row] =
                 _wrappedFromPrevious[row - count];
+            _appPositionedRows[row] = _appPositionedRows[row - count];
         }
 
         for (var row = top; row < top + count; row++)
@@ -1361,6 +1432,7 @@ public sealed class TerminalBuffer
     {
         ClearCells(row, 0, _columns);
         _wrappedFromPrevious[row] = false;
+        _appPositionedRows[row] = false;
     }
 
     private void ClearCells(int row, int start, int count)
@@ -1490,12 +1562,17 @@ public sealed class TerminalBuffer
 
             var cached = _snapshotLines[row];
             var unchanged = cached is not null && cached.CellLength == cellLength &&
-                cached.WrappedFromPrevious == _wrappedFromPrevious[row];
+                cached.WrappedFromPrevious == _wrappedFromPrevious[row] &&
+                cached.ApplicationLayout == _appPositionedRows[row];
             for (var column = 0; unchanged && column < cellLength; column++)
                 unchanged = _snapshotCells[row, column] == _cells[row, column];
             if (!unchanged)
             {
-                cached = CreateLine(_cells, row, cellLength) with { WrappedFromPrevious = _wrappedFromPrevious[row] };
+                cached = CreateLine(_cells, row, cellLength) with
+                {
+                    WrappedFromPrevious = _wrappedFromPrevious[row],
+                    ApplicationLayout = _appPositionedRows[row]
+                };
                 _snapshotLines[row] = cached;
                 for (var column = 0; column < cellLength; column++)
                     _snapshotCells[row, column] = _cells[row, column];
@@ -1643,7 +1720,11 @@ public sealed class TerminalBuffer
         for (var column = 0; column < _columns; column++)
             copy[column] = _cells[row, column];
 
-        _scrollback.Add(CreateLine(copy, copy.Length, row + 1 < _rows && _wrappedFromPrevious[row + 1]) with { WrappedFromPrevious = _wrappedFromPrevious[row] });
+        _scrollback.Add(CreateLine(copy, copy.Length, row + 1 < _rows && _wrappedFromPrevious[row + 1]) with
+        {
+            WrappedFromPrevious = _wrappedFromPrevious[row],
+            ApplicationLayout = _appPositionedRows[row]
+        });
 
         if (_scrollback.Count > _maximumScrollbackRows + 128)
             TrimScrollback();

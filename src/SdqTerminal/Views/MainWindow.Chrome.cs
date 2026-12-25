@@ -107,6 +107,7 @@ public partial class MainWindow
         if (PaletteOverlay.Visibility == Visibility.Visible)
             PaletteOverlay.Visibility = Visibility.Collapsed;
         SearchPanel.Visibility = Visibility.Visible;
+        ChromeMotion.Reveal(SearchPanel);
         SearchBox.Focus();
         SearchBox.SelectAll();
         if (SearchBox.Text.Length > 0)
@@ -242,6 +243,10 @@ public partial class MainWindow
         }
         EnsurePaletteCommands();
         PaletteOverlay.Visibility = Visibility.Visible;
+        // The scrim fades as a whole; the card inside it lifts a little more.
+        ChromeMotion.Reveal(PaletteOverlay, 0);
+        if (PaletteOverlay.Children.Count > 0 && PaletteOverlay.Children[0] is FrameworkElement card)
+            ChromeMotion.Reveal(card, 10);
         PaletteSearchBox.Text = string.Empty;
         PalettePlaceholder.Visibility = Visibility.Visible;
         FilterPalette(string.Empty);

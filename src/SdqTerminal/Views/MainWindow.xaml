@@ -3,14 +3,18 @@
         xmlns:local="clr-namespace:SdqTerminal"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="SdqTerminal"
+                Title="SdqTerminal"
         Icon="/SdqTerminal;component/Assets/SdqTerminal.ico"
         Width="980"
         Height="620"
         MinWidth="480"
         MinHeight="300"
         UseLayoutRounding="True"
-        Background="{DynamicResource TerminalBackgroundBrush}"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{x:Static local:AppFonts.UiFamily}"
+        Background="{DynamicResource CurtainBrush}"
         WindowStyle="None"
         ResizeMode="CanResize"
         Loaded="Window_Loaded"
@@ -21,7 +25,7 @@
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="52"
                             ResizeBorderThickness="6"
-                            CornerRadius="10"
+                            CornerRadius="12"
                             GlassFrameThickness="0"
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
@@ -31,333 +35,88 @@
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="/SdqTerminal;component/Controls/TerminalScrollBar.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <Style TargetType="Separator">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Separator">
-                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="10,5" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="DarkSubmenuItemStyle"
-               TargetType="MenuItem">
-            <Setter Property="ItemContainerStyleSelector" Value="{DynamicResource DarkMenuContainerSelector}" />
-            <Setter Property="Background"
-                    Value="Transparent" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource ChromeForegroundBrush}" />
-            <Setter Property="BorderBrush"
-                    Value="Transparent" />
-            <Setter Property="Padding"
-                    Value="8,5" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="MenuItem">
-                        <Grid Background="Transparent">
-                            <Border x:Name="ItemBackground"
-                                    Margin="3,1"
-                                    Padding="{TemplateBinding Padding}"
-                                    Background="{TemplateBinding Background}"
-                                    CornerRadius="4">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="22" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="18" />
-                                    </Grid.ColumnDefinitions>
 
-                                    <TextBlock x:Name="CheckMark"
-                                               Text="✓"
-                                               Foreground="{TemplateBinding Foreground}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Visibility="Collapsed" />
-                                    <ContentPresenter Grid.Column="1"
-                                                      ContentSource="Header"
-                                                      RecognizesAccessKey="True"
-                                                      VerticalAlignment="Center" />
-                                    <TextBlock x:Name="SubmenuArrow"
-                                               Grid.Column="2"
-                                               Text="›"
-                                               FontSize="16"
-                                               Foreground="{TemplateBinding Foreground}"
-                                               HorizontalAlignment="Right"
-                                               VerticalAlignment="Center"
-                                               Visibility="Collapsed" />
-                                </Grid>
-                            </Border>
+        <!-- Shared geometry. Every icon is a 16x16 path with one stroke weight. -->
+        <Geometry x:Key="IconSearch">M6.6,1.2 A5.4,5.4 0 1 0 6.6,12 A5.4,5.4 0 1 0 6.6,1.2 M10.6,10.6 L14.6,14.6</Geometry>
+        <Geometry x:Key="IconPlus">M8,2.5 L8,13.5 M2.5,8 L13.5,8</Geometry>
+        <Geometry x:Key="IconChevronDown">M3,6 L8,11 L13,6</Geometry>
+        <Geometry x:Key="IconChevronUp">M3,10 L8,5 L13,10</Geometry>
+        <Geometry x:Key="IconClose">M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5</Geometry>
+        <Geometry x:Key="IconMenu">M2.5,4 L13.5,4 M2.5,8 L13.5,8 M2.5,12 L13.5,12</Geometry>
+        <Geometry x:Key="IconMoon">M12.2,1.4 A7.2,7.2 0 1 0 15.2,12.6 A7.2,7.2 0 0 1 12.2,1.4 Z</Geometry>
+        <Geometry x:Key="IconStop">M4,4 L12,4 L12,12 L4,12 Z</Geometry>
+        <Geometry x:Key="IconPause">M5,3.5 L5,12.5 M11,3.5 L11,12.5</Geometry>
+        <Geometry x:Key="IconStep">M4,3.5 L10,8 L4,12.5 Z M12.5,3.5 L12.5,12.5</Geometry>
+        <Geometry x:Key="IconRecord">M8,8 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0</Geometry>
 
-                            <Popup x:Name="PART_Popup"
-                                   Placement="Right"
-                                   HorizontalOffset="-3"
-                                   IsOpen="{TemplateBinding IsSubmenuOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Fade">
-                                <Border MinWidth="180"
-                                        Padding="3"
-                                        Background="{DynamicResource MenuBackgroundBrush}"
-                                        BorderBrush="{DynamicResource MenuBorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="6">
-                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"
-                                                  HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
-                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="Role"
-                                     Value="SubmenuHeader">
-                                <Setter TargetName="SubmenuArrow"
-                                        Property="Visibility"
-                                        Value="Visible" />
-                            </Trigger>
-                            <Trigger Property="IsChecked"
-                                     Value="True">
-                                <Setter TargetName="CheckMark"
-                                        Property="Visibility"
-                                        Value="Visible" />
-                            </Trigger>
-                            <Trigger Property="IsHighlighted"
-                                     Value="True">
-                                <Setter TargetName="ItemBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource MenuHighlightBrush}" />
-                                <Setter Property="Foreground"
-                                        Value="{DynamicResource ChromeStrongForegroundBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled"
-                                     Value="False">
-                                <Setter Property="Opacity"
-                                        Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <!-- One icon style: 15px, 1.4 stroke, round caps, inherits foreground. -->
+        <Style x:Key="IconStyle" TargetType="Path">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
 
-        <Style x:Key="DarkTopLevelMenuItemStyle"
-               TargetType="MenuItem">
-            <Setter Property="Background"
-                    Value="Transparent" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource ChromeForegroundBrush}" />
-            <Setter Property="ItemContainerStyleSelector"
-                    Value="{DynamicResource DarkMenuContainerSelector}" />
+        <!-- Hover feedback that never moves layout: a soft fade on the brush. -->
+        <Style x:Key="GlassButtonStyle" TargetType="ButtonBase">
+            <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="MenuItem">
-                        <Grid>
-                            <Border x:Name="HeaderBackground"
-                                    Margin="2,2"
-                                    Padding="10,4"
-                                    Background="{TemplateBinding Background}"
-                                    CornerRadius="4">
-                                <ContentPresenter ContentSource="Header"
-                                                  RecognizesAccessKey="True"
-                                                  VerticalAlignment="Center" />
-                            </Border>
-
-                            <Popup x:Name="PART_Popup"
-                                   Placement="Bottom"
-                                   VerticalOffset="-2"
-                                   IsOpen="{TemplateBinding IsSubmenuOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Fade">
-                                <Border MinWidth="190"
-                                        Padding="3"
-                                        Background="{DynamicResource MenuBackgroundBrush}"
-                                        BorderBrush="{DynamicResource MenuBorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="6">
-                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"
-                                                  HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
-                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted"
-                                     Value="True">
-                                <Setter TargetName="HeaderBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource MenuHighlightBrush}" />
-                                <Setter Property="Foreground"
-                                        Value="{DynamicResource ChromeStrongForegroundBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsSubmenuOpen"
-                                     Value="True">
-                                <Setter TargetName="HeaderBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource MenuOpenBrush}" />
-                                <Setter Property="Foreground"
-                                        Value="{DynamicResource ChromeStrongForegroundBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled"
-                                     Value="False">
-                                <Setter Property="Opacity"
-                                        Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="DarkContextMenuStyle"
-               TargetType="ContextMenu">
-            <Setter Property="Background"
-                    Value="{DynamicResource MenuBackgroundBrush}" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource ChromeForegroundBrush}" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource MenuBorderBrush}" />
-            <Setter Property="BorderThickness"
-                    Value="1" />
-            <Setter Property="Padding"
-                    Value="3" />
-            <Setter Property="ItemContainerStyleSelector"
-                    Value="{DynamicResource DarkMenuContainerSelector}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ContextMenu">
-                        <Border MinWidth="180"
-                                Padding="{TemplateBinding Padding}"
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Glass"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
-                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
-                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
-                            </ScrollViewer>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="WindowCaptionButtonStyle"
-               TargetType="Button">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource ChromeForegroundBrush}" />
-            <Setter Property="Background"
-                    Value="Transparent" />
-            <Setter Property="BorderThickness"
-                    Value="0" />
-            <Setter Property="HorizontalContentAlignment"
-                    Value="Center" />
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="CaptionBackground"
-                                Background="{TemplateBinding Background}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
-                                <Setter TargetName="CaptionBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource CaptionHoverBrush}" />
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Glass" Property="Background" Value="{DynamicResource RoundButtonHoverBrush}" />
                             </Trigger>
-                            <Trigger Property="IsPressed"
-                                     Value="True">
-                                <Setter TargetName="CaptionBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource CaptionPressedBrush}" />
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Glass" Property="Background" Value="{DynamicResource RoundButtonPressedBrush}" />
                             </Trigger>
-                            <MultiTrigger>
-                                <MultiTrigger.Conditions>
-                                    <Condition Property="IsMouseOver"
-                                               Value="True" />
-                                    <Condition Property="Tag"
-                                               Value="Close" />
-                                </MultiTrigger.Conditions>
-                                <Setter TargetName="CaptionBackground"
-                                        Property="Background"
-                                        Value="#c42b1c" />
-                                <Setter Property="Foreground"
-                                        Value="#ffffff" />
-                            </MultiTrigger>
-                            <MultiTrigger>
-                                <MultiTrigger.Conditions>
-                                    <Condition Property="IsPressed"
-                                               Value="True" />
-                                    <Condition Property="Tag"
-                                               Value="Close" />
-                                </MultiTrigger.Conditions>
-                                <Setter TargetName="CaptionBackground"
-                                        Property="Background"
-                                        Value="#a92316" />
-                            </MultiTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="DarkTitleButtonStyle"
-               TargetType="Button">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource ChromeForegroundBrush}" />
-            <Setter Property="Background"
-                    Value="Transparent" />
-            <Setter Property="BorderThickness"
-                    Value="0" />
-            <Setter Property="Cursor"
-                    Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}"
-                                CornerRadius="7">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
+                            <!-- Keyboard focus is a ring, not a fill, so the icon stays legible. -->
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                <Setter TargetName="ButtonBorder" Property="BorderThickness" Value="1" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
-                                <Setter TargetName="ButtonBorder"
-                                        Property="Background"
-                                        Value="{DynamicResource MenuHighlightBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed"
-                                     Value="True">
-                                <Setter TargetName="ButtonBorder"
-                                        Property="Background"
-                                        Value="{DynamicResource ButtonPressedBrush}" />
+                                <Setter TargetName="Glass" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                                <Setter TargetName="Glass" Property="BorderThickness" Value="1.5" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <local:MenuContainerStyleSelector x:Key="DarkMenuContainerSelector"
-            MenuItemStyle="{StaticResource DarkSubmenuItemStyle}"
-            SeparatorStyle="{StaticResource {x:Type Separator}}" />
-        <Style x:Key="ChromeTabButtonStyle" TargetType="Button" BasedOn="{StaticResource DarkTitleButtonStyle}">
+
+        <Style x:Key="DarkTitleButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonStyle}" />
+
+        <Style x:Key="WindowCaptionButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
+        </Style>
+
+        <Style x:Key="ChromeRoundButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonStyle}">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+        </Style>
+
+        <Style x:Key="ChromeTabButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonStyle}">
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="FocusBorder" Padding="{TemplateBinding Padding}" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8">
+                        <Border x:Name="FocusBorder" Padding="{TemplateBinding Padding}" Background="Transparent" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="8">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -369,36 +128,44 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="RtlChipStyle" TargetType="Button" BasedOn="{StaticResource DarkTitleButtonStyle}">
+
+        <Style x:Key="RtlChipStyle" TargetType="Button">
             <Setter Property="Height" Value="26" />
             <Setter Property="Padding" Value="10,0,9,0" />
             <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource ChromeStrongForegroundBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
+                        <!-- The chip is tinted glass: a teal-to-violet wash with a bright edge. -->
                         <Border x:Name="Chip"
                                 Background="{DynamicResource ChipBackgroundBrush}"
                                 BorderBrush="{DynamicResource ChipBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="13"
                                 Padding="{TemplateBinding Padding}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.35" Color="#000000" />
+                            </Border.Effect>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource RoundButtonHoverBrush}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Chip" Property="Background" Value="{DynamicResource RoundButtonPressedBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style x:Key="PaletteItemStyle" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="10,7" />
             <Setter Property="Foreground" Value="{DynamicResource PaletteForegroundBrush}" />
@@ -424,6 +191,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style x:Key="TrafficLightStyle" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="Transparent" />
@@ -431,40 +199,218 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Ellipse Fill="{TemplateBinding Background}" Stroke="#22000000" StrokeThickness="0.6" />
+                            <!-- A faint inner highlight reads as gloss; the glyph only on hover/focus. -->
+                            <Ellipse Fill="{TemplateBinding Background}" Stroke="#26000000" StrokeThickness="0.6" />
+                            <Ellipse x:Name="Gloss" Fill="#40FFFFFF" Height="4" VerticalAlignment="Top" Margin="2,2,2,0" />
                             <ContentPresenter x:Name="Glyph" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Glyph" Property="Opacity" Value="0.75" />
+                                <Setter TargetName="Glyph" Property="Opacity" Value="0.8" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Glyph" Property="Opacity" Value="0.75" />
+                                <Setter TargetName="Glyph" Property="Opacity" Value="0.8" />
+                                <Setter TargetName="Gloss" Property="Stroke" Value="{DynamicResource FocusBrush}" />
+                                <Setter TargetName="Gloss" Property="StrokeThickness" Value="1.2" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="ChromeRoundButtonStyle" TargetType="Button" BasedOn="{StaticResource DarkTitleButtonStyle}">
+
+        <Style TargetType="Separator">
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Circle" CornerRadius="16" Background="Transparent">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="10,5" Opacity="0.8" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkSubmenuItemStyle" TargetType="MenuItem">
+            <Setter Property="ItemContainerStyleSelector" Value="{DynamicResource DarkMenuContainerSelector}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Grid Background="Transparent">
+                            <Border x:Name="ItemBackground"
+                                    Margin="3,1"
+                                    Padding="{TemplateBinding Padding}"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="5">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="22" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="18" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Path x:Name="CheckMark"
+                                          Data="M2.5,7.5 L6,11 L13,3.5" Width="13" Height="13" Stretch="Uniform"
+                                          Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                    <ContentPresenter Grid.Column="1"
+                                                      ContentSource="Header"
+                                                      RecognizesAccessKey="True"
+                                                      VerticalAlignment="Center" />
+                                    <Path x:Name="SubmenuArrow"
+                                          Grid.Column="2"
+                                          Data="M5.5,3 L10,8 L5.5,13" Width="12" Height="12" Stretch="Uniform"
+                                          Stroke="{TemplateBinding Foreground}" StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Right"
+                                   HorizontalOffset="-3"
+                                   IsOpen="{TemplateBinding IsSubmenuOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border MinWidth="196"
+                                        Padding="4"
+                                        Background="{DynamicResource MenuBackgroundBrush}"
+                                        BorderBrush="{DynamicResource MenuBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="22" ShadowDepth="5" Opacity="0.45" Color="#000000" />
+                                    </Border.Effect>
+                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Circle" Property="Background" Value="{DynamicResource RoundButtonHoverBrush}" /></Trigger>
-                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Circle" Property="Background" Value="{DynamicResource RoundButtonPressedBrush}" /></Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Circle" Property="Background" Value="{DynamicResource RoundButtonFocusBrush}" /></Trigger>
+                            <Trigger Property="Role" Value="SubmenuHeader">
+                                <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBackground" Property="Background" Value="{DynamicResource MenuHighlightBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeStrongForegroundBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        </ResourceDictionary>
-    </Window.Resources>
 
+        <Style x:Key="DarkTopLevelMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+            <Setter Property="ItemContainerStyleSelector" Value="{DynamicResource DarkMenuContainerSelector}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Grid>
+                            <Border x:Name="HeaderBackground"
+                                    Margin="2,2"
+                                    Padding="10,4"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="6">
+                                <ContentPresenter ContentSource="Header"
+                                                  RecognizesAccessKey="True"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Bottom"
+                                   VerticalOffset="2"
+                                   IsOpen="{TemplateBinding IsSubmenuOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border MinWidth="204"
+                                        Padding="4"
+                                        Background="{DynamicResource MenuBackgroundBrush}"
+                                        BorderBrush="{DynamicResource MenuBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.45" Color="#000000" />
+                                    </Border.Effect>
+                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource MenuHighlightBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeStrongForegroundBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSubmenuOpen" Value="True">
+                                <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource MenuOpenBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeStrongForegroundBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkContextMenuStyle" TargetType="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource MenuBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="FontFamily" Value="{x:Static local:AppFonts.UiFamily}" />
+            <Setter Property="FontSize" Value="{x:Static local:AppFonts.Body}" />
+            <Setter Property="ItemContainerStyleSelector" Value="{DynamicResource DarkMenuContainerSelector}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border MinWidth="196"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.45" Color="#000000" />
+                            </Border.Effect>
+                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
+                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <local:MenuContainerStyleSelector x:Key="DarkMenuContainerSelector"
+            MenuItemStyle="{StaticResource DarkSubmenuItemStyle}"
+            SeparatorStyle="{StaticResource {x:Type Separator}}" />
+        </ResourceDictionary>
+        </Window.Resources>
+
+    <!-- The outer border owns the maximized inset (the work-area smoke test reads it). -->
     <Border>
         <Border.Style>
             <Style TargetType="Border">
@@ -476,16 +422,47 @@
                 </Style.Triggers>
             </Style>
         </Border.Style>
-    <Grid>
-    <DockPanel Background="{DynamicResource TerminalBackgroundBrush}">
-        <Grid DockPanel.Dock="Top"
-              Height="52"
-              Background="{DynamicResource TitleBarBrush}">
+    <!-- Layer order: curtain (painted here, under everything) -> terminal body -> glass frame -> floating panels. -->
+    <Grid x:Name="WindowFrame" Background="{DynamicResource CurtainBrush}">
+        <!-- The body is opaque: text stays crisp and the renderer stays cheap. Rounded so it sits inside the frame. -->
+        <Border Margin="0,52,0,26" CornerRadius="10" Background="{DynamicResource TerminalBackgroundBrush}" ClipToBounds="True">
+        <ScrollViewer x:Name="PaneScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                      CanContentScroll="False" Focusable="False" SizeChanged="PaneScroller_SizeChanged" ScrollChanged="PaneScroller_ScrollChanged">
+        <Grid x:Name="PaneHost" HorizontalAlignment="Left">
+        <local:TerminalView x:Name="TerminalTextBox"
+                     Background="{DynamicResource TerminalBackgroundBrush}"
+                     Foreground="{DynamicResource TerminalForegroundBrush}"
+                     BorderThickness="0"
+                     Padding="12,10,12,10"
+                     FontFamily="{x:Static local:AppFonts.TerminalFamily}"
+                     FontSize="{x:Static local:AppFonts.TerminalSize}"
+                     Cursor="IBeam"
+                     FlowDirection="LeftToRight"
+                     TextOptions.TextFormattingMode="Display"
+                     TextOptions.TextRenderingMode="ClearType"
+                     Typography.StandardLigatures="False"
+                     Typography.ContextualLigatures="False"
+                     Typography.DiscretionaryLigatures="False"
+                     Typography.Kerning="False"
+                     Typography.NumeralAlignment="Tabular" />
+        </Grid>
+        </ScrollViewer>
+        </Border>
+
+        <!-- Title bar: glass. A sheen on top, a bright hairline edge, and a soft shadow. -->
+        <Border x:Name="TitleBar" Height="48" VerticalAlignment="Top" Margin="6,4,6,0"
+                Background="{DynamicResource GlassSheenBrush}"
+                BorderBrush="{DynamicResource GlassEdgeBrush}"
+                BorderThickness="1"
+                CornerRadius="10">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.28" Color="#000000" />
+            </Border.Effect>
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Left"
                             Orientation="Horizontal"
                             VerticalAlignment="Center"
-                            Margin="18,0,0,0"
+                            Margin="14,0,0,0"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button x:Name="CloseLightButton" Width="13" Height="13" Margin="0,0,8,0"
                             Background="#FF5F57" Style="{StaticResource TrafficLightStyle}"
@@ -507,49 +484,40 @@
                 <StackPanel DockPanel.Dock="Right"
                             Orientation="Horizontal"
                             VerticalAlignment="Center"
-                            Margin="0,0,12,0"
+                            Margin="0,0,10,0"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button x:Name="MacroStopButton" Margin="0,0,4,0" Visibility="Collapsed" Width="26" Height="26" Content="■" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroStop_Click" ToolTip="Stop playback (Ctrl+Shift+Alt+End)" AutomationProperties.Name="Stop macro"/>
-                    <Button x:Name="MacroStepButton" Margin="0,0,4,0" Visibility="Collapsed" Width="26" Height="26" Content="▸|" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroStep_Click" ToolTip="Run one step, then pause" AutomationProperties.Name="Run one macro step"/>
-                    <Button x:Name="MacroPauseButton" Margin="0,0,4,0" Visibility="Collapsed" Width="26" Height="26" Content="Ⅱ" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroPause_Click" ToolTip="Pause / resume (Ctrl+Shift+Alt+P)" AutomationProperties.Name="Pause or resume macro"/>
-                    <Button x:Name="MacroStatusButton" Margin="0,0,6,0" Visibility="Collapsed" Padding="6,0" Height="26" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroStatus_Click" ToolTip="Stop recording / pause playback" AutomationProperties.Name="Macro status"/>
+                    <Button x:Name="MacroStopButton" Margin="0,0,4,0" Visibility="Collapsed" Width="26" Height="26" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroStop_Click" ToolTip="Stop playback (Ctrl+Shift+Alt+End)" AutomationProperties.Name="Stop macro">
+                        <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconStop}" />
+                    </Button>
+                    <Button x:Name="MacroStepButton" Margin="0,0,4,0" Visibility="Collapsed" Width="26" Height="26" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroStep_Click" ToolTip="Run one step, then pause" AutomationProperties.Name="Run one macro step">
+                        <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconStep}" />
+                    </Button>
+                    <Button x:Name="MacroPauseButton" Margin="0,0,4,0" Visibility="Collapsed" Width="26" Height="26" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroPause_Click" ToolTip="Pause / resume (Ctrl+Shift+Alt+P)" AutomationProperties.Name="Pause or resume macro">
+                        <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconPause}" />
+                    </Button>
+                    <Button x:Name="MacroStatusButton" Margin="0,0,6,0" Visibility="Collapsed" Padding="6,0" Height="26" Style="{StaticResource WindowCaptionButtonStyle}" Click="MacroStatus_Click" ToolTip="Stop recording / pause playback" AutomationProperties.Name="Macro status" />
 
                     <Button x:Name="SearchButton" Width="30" Height="28" Margin="0,0,2,0"
                             Style="{StaticResource WindowCaptionButtonStyle}"
                             Click="SearchButton_Click"
                             ToolTip="Find in terminal (Ctrl+F)" AutomationProperties.Name="Find in terminal">
-                        <Viewbox Width="15" Height="15">
-                            <Path Data="M6.2,1 A5.2,5.2 0 1 0 6.2,11.4 A5.2,5.2 0 1 0 6.2,1 M10.2,10.2 L14,14"
-                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        </Viewbox>
+                        <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconSearch}" />
                     </Button>
 
                     <ToggleButton x:Name="DarkModeButton" Width="30" Height="28" Margin="0,0,2,0"
                                   IsChecked="True" Click="DarkModeButton_Click" ToolTip="Switch to light appearance"
                                   AutomationProperties.Name="Dark mode">
                         <ToggleButton.Style>
-                            <Style TargetType="ToggleButton">
-                                <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}"/>
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderBrush" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                                <Setter Property="Template"><Setter.Value>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/></Trigger>
-                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource CaptionHoverBrush}"/></Trigger>
-                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource CaptionHoverBrush}"/></Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value></Setter>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource GlassButtonStyle}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
                             </Style>
                         </ToggleButton.Style>
-                        <Path Width="15" Height="15" Stretch="Uniform" Data="M12,1 A7,7 0 1 0 15,12 A7,7 0 0 1 12,1 Z"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                        <Path Data="{StaticResource IconMoon}" Width="15" Height="15" Stretch="Uniform"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                     </ToggleButton>
 
                     <Button x:Name="RtlChipButton"
@@ -567,25 +535,29 @@
                                        Foreground="{DynamicResource AccentBrush}" />
                             <TextBlock x:Name="RtlChipText"
                                        Text="Smart RTL"
-                                       FontSize="11.5"
+                                       FontSize="{x:Static local:AppFonts.Caption}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"
                                        Foreground="{DynamicResource ChromeStrongForegroundBrush}" />
-                            <Path Data="M0,0 L3.5,3.6 L7,0"
+                            <Path Data="{StaticResource IconChevronDown}" Width="10" Height="10" Stretch="Uniform"
                                   Stroke="{DynamicResource MutedForegroundBrush}"
-                                  StrokeThickness="1.2"
+                                  StrokeThickness="1.4"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"
-                                  Margin="7,2,0,0"
+                                  Margin="7,0,0,0"
                                   VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
-                    <Menu x:Name="MainMenu" Height="30" Margin="4,0,0,0" FontFamily="Segoe UI" FontSize="12"
+                    <Menu x:Name="MainMenu" Height="30" Margin="2,0,0,0"
+                          FontFamily="{x:Static local:AppFonts.UiFamily}" FontSize="{x:Static local:AppFonts.Body}"
                           Background="Transparent"
                           Foreground="{DynamicResource ChromeForegroundBrush}"
                           ItemContainerStyle="{StaticResource DarkTopLevelMenuItemStyle}">
-                        <MenuItem Header="☰" FontSize="15" Padding="11,3" AutomationProperties.Name="Application menu">
+                        <MenuItem Padding="10,3" AutomationProperties.Name="Application menu">
+                            <MenuItem.Header>
+                                <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconMenu}" />
+                            </MenuItem.Header>
                             <MenuItem Header="New _terminal" InputGestureText="Ctrl+Shift+T"
                                       Click="NewTabButton_Click" />
                             <MenuItem Header="Fi_nd in terminal…" InputGestureText="Ctrl+F"
@@ -601,8 +573,7 @@
                                 <MenuItem x:Name="LastDirectoriesMenuItem"
                                           Header="_Last directories"
                                           SubmenuOpened="LastDirectoriesMenuItem_SubmenuOpened">
-                                    <MenuItem Header="No recent directories"
-                                              IsEnabled="False" />
+                                    <MenuItem Header="No recent directories" IsEnabled="False" />
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Header="_Export session…"
@@ -646,12 +617,12 @@
                             </MenuItem>
                             <MenuItem Header="_Tools">
                                 <MenuItem Header="_Macros" SubmenuOpened="MacroMenu_Opened">
-                                    <MenuItem x:Name="MacroRecordMenuItem" Header="_Start recording" Click="MacroRecord_Click"/>
-                                    <MenuItem x:Name="MacroStopMenuItem" Header="Stop playback" IsEnabled="False" Click="MacroStop_Click"/>
-                                    <Separator/>
-                                    <MenuItem x:Name="MacroRunMenu" Header="_Run"><MenuItem Header="No recorded macros" IsEnabled="False"/></MenuItem>
-                                    <MenuItem Header="_Manage recorded macros…" Click="MacroManage_Click"/>
-                                    <MenuItem Header="Macro _settings…" Click="MacroSettings_Click"/>
+                                    <MenuItem x:Name="MacroRecordMenuItem" Header="_Start recording" Click="MacroRecord_Click" />
+                                    <MenuItem x:Name="MacroStopMenuItem" Header="Stop playback" IsEnabled="False" Click="MacroStop_Click" />
+                                    <Separator />
+                                    <MenuItem x:Name="MacroRunMenu" Header="_Run"><MenuItem Header="No recorded macros" IsEnabled="False" /></MenuItem>
+                                    <MenuItem Header="_Manage recorded macros…" Click="MacroManage_Click" />
+                                    <MenuItem Header="Macro _settings…" Click="MacroSettings_Click" />
                                 </MenuItem>
                                 <MenuItem x:Name="ContextMenuIntegrationMenuItem"
                                           Header="Add _Open in SdqTerminal"
@@ -684,24 +655,28 @@
                     </ScrollViewer>
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="4,0,0,0" VerticalAlignment="Center"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Button x:Name="NewTabButton" Width="28" Height="26" Content="+" FontSize="18"
-                                HorizontalContentAlignment="Center" ToolTip="New terminal (Ctrl+Shift+T)"
+                        <Button x:Name="NewTabButton" Width="28" Height="26" ToolTip="New terminal (Ctrl+Shift+T)"
                                 Style="{StaticResource ChromeRoundButtonStyle}" Click="NewTabButton_Click"
-                                AutomationProperties.Name="New terminal" />
-                        <Button Width="22" Height="26" Content="⌄" FontSize="12"
-                                HorizontalContentAlignment="Center" ToolTip="Terminal profiles"
+                                AutomationProperties.Name="New terminal">
+                            <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconPlus}" />
+                        </Button>
+                        <Button Width="22" Height="26" ToolTip="Terminal profiles"
                                 Style="{StaticResource DarkTitleButtonStyle}" Click="ProfileMenuButton_Click"
-                                AutomationProperties.Name="Terminal profiles" />
+                                AutomationProperties.Name="Terminal profiles">
+                            <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconChevronDown}" />
+                        </Button>
                     </StackPanel>
                 </DockPanel>
             </DockPanel>
-        </Grid>
+        </Border>
 
-        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource HeaderSeparatorBrush}" />
-
-        <Border DockPanel.Dock="Bottom" Height="26" Background="{DynamicResource StatusBarBrush}"
-                BorderBrush="{DynamicResource HeaderSeparatorBrush}" BorderThickness="0,1,0,0">
-            <Grid Margin="14,0">
+        <!-- Status bar: a second, quieter glass strip. -->
+        <Border x:Name="StatusBar" Height="26" VerticalAlignment="Bottom" Margin="6,0,6,4"
+                Background="{DynamicResource GlassSoftBrush}"
+                BorderBrush="{DynamicResource GlassEdgeBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+            <Grid Margin="12,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -709,16 +684,16 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusProfileText"
                            Text="PowerShell"
-                           FontSize="11"
+                           FontSize="{x:Static local:AppFonts.Caption}"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
-                           Foreground="{DynamicResource StatusBarForegroundBrush}" />
+                           Foreground="{DynamicResource StatusAccentBrush}" />
                 <TextBlock x:Name="StatusDirectoryText"
                            Grid.Column="1"
                            Text=""
                            Margin="10,0,10,0"
-                           FontFamily="Cascadia Mono, Consolas"
-                           FontSize="11"
+                           FontFamily="{x:Static local:AppFonts.TerminalFamily}"
+                           FontSize="{x:Static local:AppFonts.Caption}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource StatusBarForegroundBrush}"
@@ -726,155 +701,134 @@
                 <TextBlock x:Name="StatusRightText"
                            Grid.Column="2"
                            Text=""
-                           FontSize="11"
+                           FontSize="{x:Static local:AppFonts.Caption}"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource StatusBarForegroundBrush}" />
             </Grid>
         </Border>
 
+        <!-- Find bar: floating glass card. -->
+        <Border x:Name="SearchPanel"
+                Visibility="Collapsed"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,58,18,0"
+                Padding="10,6"
+                Background="{DynamicResource SearchPanelBrush}"
+                BorderBrush="{DynamicResource SearchPanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                RenderTransformOrigin="0.5,0">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.4" Color="#000000" />
+            </Border.Effect>
+            <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconSearch}" Width="14" Height="14"
+                      Stroke="{DynamicResource MutedForegroundBrush}" Margin="1,0,8,0" />
+                <Grid Width="196" VerticalAlignment="Center">
+                    <TextBlock x:Name="SearchPlaceholder"
+                               Text="Find in terminal"
+                               FontSize="{x:Static local:AppFonts.Body}"
+                               Margin="2,0,0,0"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Foreground="{DynamicResource MutedForegroundBrush}" />
+                    <TextBox x:Name="SearchBox"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="0"
+                             FontSize="{x:Static local:AppFonts.Body}"
+                             VerticalContentAlignment="Center"
+                             Foreground="{DynamicResource ChromeStrongForegroundBrush}"
+                             CaretBrush="{DynamicResource ChromeStrongForegroundBrush}"
+                             TextChanged="SearchBox_TextChanged"
+                             PreviewKeyDown="SearchBox_PreviewKeyDown"
+                             AutomationProperties.Name="Find in terminal" />
+                </Grid>
+                <TextBlock x:Name="SearchStatusText"
+                           Text=""
+                           FontSize="{x:Static local:AppFonts.Caption}"
+                           MinWidth="52"
+                           Margin="8,0,6,0"
+                           TextAlignment="Right"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource StatusBarForegroundBrush}" />
+                <Button x:Name="SearchPreviousButton" Width="24" Height="22" Style="{StaticResource WindowCaptionButtonStyle}"
+                        Click="SearchPrevious_Click" ToolTip="Previous match (Shift+Enter)" AutomationProperties.Name="Previous match">
+                    <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconChevronUp}" />
+                </Button>
+                <Button x:Name="SearchNextButton" Width="24" Height="22" Style="{StaticResource WindowCaptionButtonStyle}"
+                        Click="SearchNext_Click" ToolTip="Next match (Enter)" AutomationProperties.Name="Next match">
+                    <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconChevronDown}" />
+                </Button>
+                <Button Width="24" Height="22" Style="{StaticResource WindowCaptionButtonStyle}"
+                        Click="SearchClose_Click" ToolTip="Close search (Esc)" AutomationProperties.Name="Close search">
+                    <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconClose}" />
+                </Button>
+            </StackPanel>
+        </Border>
 
-        <ScrollViewer x:Name="PaneScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                      CanContentScroll="False" Focusable="False" SizeChanged="PaneScroller_SizeChanged" ScrollChanged="PaneScroller_ScrollChanged">
-        <Grid x:Name="PaneHost" HorizontalAlignment="Left">
-        <local:TerminalView x:Name="TerminalTextBox"
-                     Background="{DynamicResource TerminalBackgroundBrush}"
-                     Foreground="{DynamicResource TerminalForegroundBrush}"
-                     BorderThickness="0"
-                     Padding="10"
-                     FontFamily="Cascadia Mono, Consolas"
-                     FontSize="14"
-                     Cursor="IBeam"
-                     FlowDirection="LeftToRight"
-                     TextOptions.TextFormattingMode="Display"
-                     TextOptions.TextRenderingMode="ClearType"
-                     Typography.StandardLigatures="False"
-                     Typography.ContextualLigatures="False"
-                     Typography.DiscretionaryLigatures="False"
-                     Typography.Kerning="False"
-                     Typography.NumeralAlignment="Tabular" />
-        </Grid>
-        </ScrollViewer>
-    </DockPanel>
-
-            <Border x:Name="SearchPanel"
-                    Visibility="Collapsed"
-                    HorizontalAlignment="Right"
+        <!-- Command palette: scrim + glass card. -->
+        <Grid x:Name="PaletteOverlay"
+              Visibility="Collapsed"
+              Background="{DynamicResource ScrimBrush}"
+              MouseLeftButtonDown="PaletteOverlay_MouseLeftButtonDown">
+            <Border x:Name="PaletteCard"
+                    Width="540"
+                    MaxHeight="430"
+                    HorizontalAlignment="Center"
                     VerticalAlignment="Top"
-                    Margin="0,60,18,0"
-                    Padding="10,6"
-                    Background="{DynamicResource SearchPanelBrush}"
+                    Margin="0,92,0,0"
+                    Padding="12"
+                    Background="{DynamicResource PaletteBackgroundBrush}"
                     BorderBrush="{DynamicResource SearchPanelBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="10">
+                    CornerRadius="14"
+                    RenderTransformOrigin="0.5,0">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="20" ShadowDepth="3" Opacity="0.35" Color="#000000" />
+                    <DropShadowEffect BlurRadius="32" ShadowDepth="8" Opacity="0.45" Color="#000000" />
                 </Border.Effect>
-                <StackPanel Orientation="Horizontal">
-                    <Viewbox Width="14" Height="14" Margin="1,0,8,0" VerticalAlignment="Center">
-                        <Path Data="M6.2,1 A5.2,5.2 0 1 0 6.2,11.4 A5.2,5.2 0 1 0 6.2,1 M10.2,10.2 L14,14"
-                              Stroke="{DynamicResource MutedForegroundBrush}"
-                              StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                    </Viewbox>
-                    <Grid Width="196" VerticalAlignment="Center">
-                        <TextBlock x:Name="SearchPlaceholder"
-                                   Text="Find in terminal"
-                                   FontSize="12"
-                                   Margin="2,0,0,0"
-                                   VerticalAlignment="Center"
-                                   IsHitTestVisible="False"
-                                   Foreground="{DynamicResource MutedForegroundBrush}" />
-                        <TextBox x:Name="SearchBox"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 Padding="0"
-                                 FontSize="12"
-                                 VerticalContentAlignment="Center"
-                                 Foreground="{DynamicResource ChromeStrongForegroundBrush}"
-                                 CaretBrush="{DynamicResource ChromeStrongForegroundBrush}"
-                                 TextChanged="SearchBox_TextChanged"
-                                 PreviewKeyDown="SearchBox_PreviewKeyDown"
-                                 AutomationProperties.Name="Find in terminal" />
-                    </Grid>
-                    <TextBlock x:Name="SearchStatusText"
-                               Text=""
-                               FontSize="11"
-                               MinWidth="52"
-                               Margin="8,0,6,0"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource StatusBarForegroundBrush}" />
-                    <Button x:Name="SearchPreviousButton" Width="24" Height="22" Content="↑" FontSize="12"
-                            Style="{StaticResource WindowCaptionButtonStyle}"
-                            Click="SearchPrevious_Click" ToolTip="Previous match (Shift+Enter)"
-                            AutomationProperties.Name="Previous match" />
-                    <Button x:Name="SearchNextButton" Width="24" Height="22" Content="↓" FontSize="12"
-                            Style="{StaticResource WindowCaptionButtonStyle}"
-                            Click="SearchNext_Click" ToolTip="Next match (Enter)"
-                            AutomationProperties.Name="Next match" />
-                    <Button Width="24" Height="22" Content="×" FontSize="14"
-                            Style="{StaticResource WindowCaptionButtonStyle}"
-                            Click="SearchClose_Click" ToolTip="Close search (Esc)"
-                            AutomationProperties.Name="Close search" />
-                </StackPanel>
-            </Border>
-
-            <Grid x:Name="PaletteOverlay"
-                  Visibility="Collapsed"
-                  Background="{DynamicResource ScrimBrush}"
-                  MouseLeftButtonDown="PaletteOverlay_MouseLeftButtonDown">
-                <Border Width="540"
-                        MaxHeight="430"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Top"
-                        Margin="0,92,0,0"
-                        Padding="10"
-                        Background="{DynamicResource PaletteBackgroundBrush}"
-                        BorderBrush="{DynamicResource SearchPanelBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="12">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.4" Color="#000000" />
-                    </Border.Effect>
-                    <DockPanel>
-                        <Grid DockPanel.Dock="Top" Margin="4,2,4,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="⌘" FontSize="14" Margin="0,0,9,0" VerticalAlignment="Center"
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="4,2,4,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconSearch}" Width="15" Height="15"
+                              Stroke="{DynamicResource MutedForegroundBrush}" Margin="0,0,10,0" />
+                        <Grid Grid.Column="1">
+                            <TextBlock x:Name="PalettePlaceholder"
+                                       Text="Type a command…"
+                                       FontSize="{x:Static local:AppFonts.Title}"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
                                        Foreground="{DynamicResource MutedForegroundBrush}" />
-                            <Grid Grid.Column="1">
-                                <TextBlock x:Name="PalettePlaceholder"
-                                           Text="Type a command…"
-                                           FontSize="13"
-                                           VerticalAlignment="Center"
-                                           IsHitTestVisible="False"
-                                           Foreground="{DynamicResource MutedForegroundBrush}" />
-                                <TextBox x:Name="PaletteSearchBox"
-                                         Background="Transparent"
-                                         BorderThickness="0"
-                                         Padding="0"
-                                         FontSize="13"
-                                         VerticalContentAlignment="Center"
-                                         Foreground="{DynamicResource PaletteForegroundBrush}"
-                                         CaretBrush="{DynamicResource PaletteForegroundBrush}"
-                                         TextChanged="PaletteSearchBox_TextChanged"
-                                         PreviewKeyDown="PaletteSearchBox_PreviewKeyDown"
-                                         AutomationProperties.Name="Command palette search" />
-                            </Grid>
+                            <TextBox x:Name="PaletteSearchBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     FontSize="{x:Static local:AppFonts.Title}"
+                                     VerticalContentAlignment="Center"
+                                     Foreground="{DynamicResource PaletteForegroundBrush}"
+                                     CaretBrush="{DynamicResource PaletteForegroundBrush}"
+                                     TextChanged="PaletteSearchBox_TextChanged"
+                                     PreviewKeyDown="PaletteSearchBox_PreviewKeyDown"
+                                     AutomationProperties.Name="Command palette search" />
                         </Grid>
-                        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource HeaderSeparatorBrush}" Margin="2,0,2,6" />
-                        <ListBox x:Name="PaletteList"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 MaxHeight="330"
-                                 Focusable="False"
-                                 ItemContainerStyle="{StaticResource PaletteItemStyle}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 MouseLeftButtonUp="PaletteList_MouseLeftButtonUp" />
-                    </DockPanel>
-                </Border>
-            </Grid>
-    </Grid>
+                    </Grid>
+                    <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource HeaderSeparatorBrush}" Margin="2,0,2,6" />
+                    <ListBox x:Name="PaletteList"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             MaxHeight="330"
+                             FontSize="{x:Static local:AppFonts.Body}"
+                             Focusable="False"
+                             ItemContainerStyle="{StaticResource PaletteItemStyle}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             MouseLeftButtonUp="PaletteList_MouseLeftButtonUp" />
+                </DockPanel>
+            </Border>
+        </Grid>
+        </Grid>
     </Border>
 </Window>

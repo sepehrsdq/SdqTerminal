@@ -13,7 +13,6 @@ AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\Sepehrsdq\SdqTerminal
 DefaultGroupName=SdqTerminal
-; The product was renamed from Rtl Terminal; never reuse that install folder or group.
 UsePreviousAppDir=no
 UsePreviousGroup=no
 UninstallDisplayName=SdqTerminal
@@ -58,8 +57,7 @@ Name: "{autodesktop}\SdqTerminal"; Filename: "{app}\{#AppExeName}"; Tasks: deskt
 Filename: "{app}\{#AppExeName}"; Description: "Launch SdqTerminal"; Flags: nowait postinstall skipifsilent
 
 [InstallDelete]
-Type: filesandordirs; Name: "{commonprograms}\Rtl Terminal"
-Type: files; Name: "{autodesktop}\Rtl Terminal.lnk"
+Type: filesandordirs; Name: "{app}"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -69,37 +67,51 @@ Filename: "{sys}\reg.exe"; Parameters: "delete ""HKCU\Software\Classes\Directory
 Filename: "{sys}\reg.exe"; Parameters: "delete ""HKCU\Software\Classes\Directory\Background\shell\SdqTerminal"" /f"; Flags: runhidden; RunOnceId: "RemoveBackgroundShellMenu"
 
 [Code]
-procedure RemoveLegacyInstall;
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1';
+
+// A previous release may have registered this same AppId from a different
+// folder. Ask the registry where it is instead of hard-coding any product
+// name, then let its own uninstaller remove it so the upgrade stays clean.
+function PreviousInstallLocation: String;
 var
-  LegacyDir: String;
-  ResultCode: Integer;
-  Waited: Integer;
+  Location: String;
 begin
-  { Releases built before the rename used the same AppId, so an in-place
-    upgrade would leave the old folder and executable behind. Remove that
-    installation first, then continue into the new folder. }
-  LegacyDir := ExpandConstant('{autopf}\behnamapps\Rtl Terminal');
-  if CompareText(ExpandConstant('{app}'), LegacyDir) = 0 then
+  Result := '';
+  if RegQueryStringValue(HKLM64, UninstallKey, 'InstallLocation', Location) or
+     RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', Location) or
+     RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Location) then
+    Result := RemoveBackslashUnlessRoot(Location);
+end;
+
+procedure RemovePreviousInstall;
+var
+  PreviousDir, Uninstaller: String;
+  ResultCode, Waited: Integer;
+begin
+  PreviousDir := PreviousInstallLocation;
+  if (PreviousDir = '') or
+     (CompareText(ExpandConstant('{app}'), PreviousDir) = 0) then
     Exit;
-  if not FileExists(LegacyDir + '\unins000.exe') then
+  Uninstaller := AddBackslash(PreviousDir) + 'unins000.exe';
+  if not FileExists(Uninstaller) then
     Exit;
-  if not Exec(LegacyDir + '\unins000.exe',
-      '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE,
-      ewNoWait, ResultCode) then
+  if not Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '',
+       SW_HIDE, ewNoWait, ResultCode) then
     Exit;
   Waited := 0;
-  while (Waited < 90000) and FileExists(LegacyDir + '\unins000.exe') do
+  while (Waited < 90000) and FileExists(Uninstaller) do
   begin
     Sleep(500);
     Waited := Waited + 500;
   end;
-  { Let the old uninstaller finish deleting its registry entry before this
-    installation writes the shared uninstall key. }
+  { Let the previous uninstaller finish deleting its registry entry before
+    this installation writes the shared uninstall key. }
   Sleep(3000);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
-    RemoveLegacyInstall;
+    RemovePreviousInstall;
 end;

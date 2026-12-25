@@ -1,9 +1,42 @@
 <Application x:Class="SdqTerminal.App"
-
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
-    <Application.Resources />
-
+    <!-- Fallback brushes so the window never renders unstyled before AppTheme.Apply runs. -->
+    <Application.Resources>
+        <SolidColorBrush x:Key="TerminalBackgroundBrush" Color="#0E0F14" />
+        <SolidColorBrush x:Key="TerminalForegroundBrush" Color="#E0E4F0" />
+        <SolidColorBrush x:Key="CurtainBrush" Color="#14182A" />
+        <SolidColorBrush x:Key="GlassSheenBrush" Color="#1CFFFFFF" />
+        <SolidColorBrush x:Key="GlassEdgeBrush" Color="#2CFFFFFF" />
+        <SolidColorBrush x:Key="GlassSoftBrush" Color="#16FFFFFF" />
+        <SolidColorBrush x:Key="ChromeForegroundBrush" Color="#DEE4F4" />
+        <SolidColorBrush x:Key="ChromeStrongForegroundBrush" Color="#F8FAFF" />
+        <SolidColorBrush x:Key="MutedForegroundBrush" Color="#9EA8C0" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#5EEAD4" />
+        <SolidColorBrush x:Key="StatusAccentBrush" Color="#5EEAD4" />
+        <SolidColorBrush x:Key="FocusBrush" Color="#A896FF" />
+        <SolidColorBrush x:Key="StatusBarBrush" Color="#161A2A" />
+        <SolidColorBrush x:Key="StatusBarForegroundBrush" Color="#A8B2C6" />
+        <SolidColorBrush x:Key="SearchPanelBrush" Color="#1C2136" />
+        <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="#424E76" />
+        <SolidColorBrush x:Key="PaletteBackgroundBrush" Color="#1A1F32" />
+        <SolidColorBrush x:Key="PaletteForegroundBrush" Color="#ECF0FA" />
+        <SolidColorBrush x:Key="MenuBackgroundBrush" Color="#1A1E30" />
+        <SolidColorBrush x:Key="MenuBorderBrush" Color="#3E486C" />
+        <SolidColorBrush x:Key="MenuHighlightBrush" Color="#323C60" />
+        <SolidColorBrush x:Key="MenuOpenBrush" Color="#2C3456" />
+        <SolidColorBrush x:Key="SeparatorBrush" Color="#343C5C" />
+        <SolidColorBrush x:Key="HeaderSeparatorBrush" Color="#2C324E" />
+        <SolidColorBrush x:Key="ChipBackgroundBrush" Color="#1E243C" />
+        <SolidColorBrush x:Key="ChipBorderBrush" Color="#465480" />
+        <SolidColorBrush x:Key="CaptionHoverBrush" Color="#363E60" />
+        <SolidColorBrush x:Key="CaptionPressedBrush" Color="#48527A" />
+        <SolidColorBrush x:Key="ButtonPressedBrush" Color="#404A70" />
+        <SolidColorBrush x:Key="RoundButtonHoverBrush" Color="#384062" />
+        <SolidColorBrush x:Key="RoundButtonPressedBrush" Color="#4A547C" />
+        <SolidColorBrush x:Key="RoundButtonFocusBrush" Color="#344268" />
+        <SolidColorBrush x:Key="ScrimBrush" Color="#7E000000" />
+        <SolidColorBrush x:Key="PaletteListBrush" Color="#161B2C" />
+        <SolidColorBrush x:Key="PaletteSelectionBrush" Color="#303A5C" />
+    </Application.Resources>
 </Application>

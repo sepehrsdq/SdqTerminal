@@ -187,7 +187,7 @@ public static class AppSettings
                 System.Globalization.CultureInfo.InvariantCulture,
                 out var parsedSize)
             ? parsedSize
-            : 14;
+            : 13;
 
         return new TerminalFontSettings(
             family,

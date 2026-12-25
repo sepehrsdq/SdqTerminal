@@ -31,3 +31,7 @@ artifacts/
 # Release packages kept beside the sources
 /*-Setup-*.exe
 /*-Portable-*.zip
+
+# Local working notes, never committed
+/doc/
+/AGENTS.md

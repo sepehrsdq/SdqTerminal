@@ -149,7 +149,9 @@ public sealed class TerminalView : ContentControl
     /// for display themselves; reversing their output again would mirror it.
     /// </summary>
     public TerminalSnapshot LogicalSnapshot(TerminalSnapshot snapshot) =>
-        _appOwnsBidi ? ConvertLines(snapshot) : snapshot;
+        _appOwnsBidi || snapshot.Lines.Any(line => line.ApplicationLayout)
+            ? ConvertLines(snapshot)
+            : snapshot;
 
     private TerminalSnapshot NormalizeVisualOrder(TerminalSnapshot snapshot)
     {
@@ -165,7 +167,8 @@ public sealed class TerminalView : ContentControl
         if (_alternateScreen &&
             snapshot.Title?.Contains("Claude Code", StringComparison.OrdinalIgnoreCase) == true)
             _appOwnsBidi = true;
-        return _appOwnsBidi ? ConvertLines(snapshot) : snapshot;
+        var anyAppLaidOut = _appOwnsBidi || snapshot.Lines.Any(line => line.ApplicationLayout);
+        return anyAppLaidOut ? ConvertLines(snapshot) : snapshot;
     }
 
     private TerminalSnapshot ConvertLines(TerminalSnapshot snapshot)
@@ -179,7 +182,9 @@ public sealed class TerminalView : ContentControl
     {
         if (_logicalLines.TryGetValue(line, out var cached))
             return cached;
-        var converted = SmartRtl.ToLogicalOrder(line);
+        var converted = line.ApplicationLayout || _appOwnsBidi
+            ? SmartRtl.ToLogicalOrder(line)
+            : line;
         _logicalLines[line] = converted;
         return converted;
     }

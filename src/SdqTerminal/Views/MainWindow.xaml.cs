@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     private double _lineHeight = 18;
     private bool _restoringScrollPosition;
     private int _nextTabNumber = 1;
+    // Tabs that have already been drawn once; a tab fades in only on its first frame.
+    private readonly HashSet<object> _renderedTabs = [];
     private TerminalProfile _defaultProfile = TerminalProfile.CommandPrompt;
     private string? _defaultWslDistribution;
     private int _historySize = 2000;
@@ -380,7 +382,7 @@ ApplySavedFontSettings();
         e.Handled = true;
     }
 
-    private const double DefaultFontSize = 14;
+    private const double DefaultFontSize = 13;
 
     private void IncreaseFontSizeMenuItem_Click(object sender, RoutedEventArgs e) => AdjustFontSize(1);
 
@@ -1573,6 +1575,7 @@ ApplySavedFontSettings();
         target.Panes.AddRange(source.Panes);
 
         _tabs.Remove(source);
+        _renderedTabs.Remove(source);
         LayoutPanes();
         RebuildTabStrip();
         RenderVisiblePanes();
@@ -1703,6 +1706,7 @@ ApplySavedFontSettings();
         var wasActive = ReferenceEquals(tab, _activeTab);
         foreach (var pane in tab.Panes) pane.IsShown = false;
         _tabs.RemoveAt(index);
+        _renderedTabs.Remove(tab);
 
         if (_tabs.Count == 0)
         {
@@ -1733,6 +1737,7 @@ ApplySavedFontSettings();
         foreach (var tab in _tabs)
         {
             var isActive = ReferenceEquals(tab, _activeTab);
+            var isNew = _renderedTabs.Add(tab);
             var accent = new SolidColorBrush(AppTheme.TabAccent);
             var customText = tab.BackgroundColor is { } tabColor ? new SolidColorBrush(TabColors.TextColor(tabColor)) : null;
             var panel = new DockPanel { Height = 26 };
@@ -1792,7 +1797,18 @@ ApplySavedFontSettings();
                 Stroke = tab.BackgroundColor is not null || isActive ? new SolidColorBrush(AppTheme.TabBorder) : null,
                 StrokeThickness = 1
             };
+            if (isActive && tab.BackgroundColor is null && AppTheme.IsLight)
+                shape.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 8, ShadowDepth = 1, Opacity = .18, Color = Colors.Black };
             grid.Children.Add(shape);
+            // The accent underline is the "you are here" mark. It is only drawn
+            // for the active tab, so the eye lands on it before reading any title.
+            if (isActive)
+                grid.Children.Add(new System.Windows.Shapes.Path
+                {
+                    Data = Geometry.Parse("M70,27 H120"),
+                    Stroke = accent, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                    IsHitTestVisible = false
+                });
             panel.Margin = new Thickness(0);
             grid.Children.Add(panel);
             grid.MouseEnter += (_, _) =>
@@ -1806,6 +1822,7 @@ ApplySavedFontSettings();
                 if (!isActive) closeButton.Visibility = Visibility.Hidden;
             };
             TabStrip.Children.Add(grid);
+            if (isNew) ChromeMotion.Settle(grid);
             if (isActive)
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => grid.BringIntoView());
         }

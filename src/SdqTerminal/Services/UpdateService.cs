@@ -90,7 +90,7 @@ public static class UpdateService
             Timeout = TimeSpan.FromSeconds(10)
         };
         client.DefaultRequestHeaders.UserAgent.Add(
-            new ProductInfoHeaderValue("SdqTerminal", "1.0"));
+            new ProductInfoHeaderValue("SdqTerminal", AppVersion.Display));
         client.DefaultRequestHeaders.Accept.Add(
             new MediaTypeWithQualityHeaderValue(
                 "application/vnd.github+json"));

@@ -44,7 +44,16 @@
 
 SdqTerminal uses the Windows ConPTY API and works with command-line environments such as Command Prompt, PowerShell, WSL, Bash, developer tools, package managers and interactive terminal applications.
 
-### What's new in 1.1.4
+### What's new in 1.2.0
+
+- A new look: the window frame is glass over a deep navy-to-teal curtain, the terminal body stays crisp and opaque, tabs and the RTL chip are raised glass, and every icon is drawn as a vector instead of a text character.
+- The terminal font is now **Cascadia Mono 13** for new installations. A font you already chose in Settings is kept.
+- Find bar and command palette open with a short fade instead of popping. Animations follow the Windows "show animations" setting.
+- Right-to-left text from tools that lay it out themselves (such as Claude Code) is now restored by how the tool writes, not by its window title. This fixes mirrored Persian and Arabic on machines where the title differs.
+- The installer finds a previous installation through the registry instead of a hard-coded folder, so upgrades from older folders stay clean.
+- Text contrast in both themes is verified against WCAG AA.
+
+### Changes in 1.1.4
 
 - The installer now supports Windows 10 version 1809 (build 17763) and newer instead of requiring version 2004.
 - A clear installer message names the minimum requirement (64-bit Windows 10 1809 or newer) and how to check it when a system does not qualify.
@@ -353,9 +362,18 @@ This project is licensed under the **GNU General Public License, version 3 (GPLv
 
 این برنامه با استفاده از Windows ConPTY می‌تواند محیط‌هایی مانند Command Prompt، PowerShell، WSL، Bash، ابزارهای توسعه، package managerها و برنامه‌های تعاملی ترمینال را اجرا کند.
 
+### تغییرات نسخهٔ 1.2.0
+
+- ظاهر تازه: قاب پنجره شیشه‌ای است روی پردهٔ سرمه‌ای‌به‌فیروزه‌ای، بدنهٔ ترمینال مات و خوانا می‌ماند، تب‌ها و چیپ RTL شیشهٔ برجسته‌اند و همهٔ آیکون‌ها به‌جای کاراکتر متنی، وکتور کشیده می‌شوند.
+- فونت پیش‌فرض ترمینال برای نصب تازه **Cascadia Mono 13** شد. فونتی که خودت از تنظیمات انتخاب کرده‌ای دست نمی‌خورد.
+- نوار جستجو و پالت فرمان با یک fade کوتاه باز می‌شوند. انیمیشن‌ها از تنظیم «نمایش انیمیشن» ویندوز پیروی می‌کنند.
+- متن راست‌به‌چپِ ابزارهایی که خودشان چیدمانش را انجام می‌دهند (مثل Claude Code) حالا از روی رفتار خود ابزار برگردانده می‌شود، نه از عنوان پنجره‌اش. با این، آینه‌شدن فارسی و عربی روی سیستم‌هایی که عنوان متفاوت است درست شد.
+- نصب‌کننده نصب قبلی را از رجیستری پیدا می‌کند، نه از یک پوشهٔ ثابت؛ ارتقا از پوشه‌های قدیمی تمیز می‌ماند.
+- کنتراست متن در هر دو تم با معیار WCAG AA بررسی شده است.
+
 ### تغییرات نسخهٔ 1.1.4
 
-- پشتیبانی نصب‌کننده از ویندوز ۱۰ نسخه ۱۸۰۹ (build 17763) و جدیدتر، به‌جای الزام نسخه ۲۰۰۴.
+- پشتیبانی نصب‌کننده از ویندوز ۱۰ نسخهٔ ۱۸۰۹ (build 17763) و جدیدتر، به‌جای الزام نسخهٔ ۲۰۰۴.
 - پیام روشن نصب‌کننده هنگام نداشتن حداقل نیازمندی‌ها، همراه با روش بررسی نسخهٔ ویندوز.
 - هم‌تراز شدن نیازمندی‌های سیستم در بخش‌های انگلیسی، فارسی و عربی README.
 
@@ -532,7 +550,16 @@ git push origin main
 
 يعتمد البرنامج على Windows ConPTY، ويمكنه تشغيل Command Prompt وPowerShell وWSL وBash وأدوات المطورين ومديري الحزم وتطبيقات CLI وTUI.
 
-### الجديد في الإصدار 1.1.4
+### الجديد في الإصدار 1.2.0
+
+- مظهر جديد: إطار النافذة زجاجي فوق ستارة من الكحلي الداكن إلى الفيروزي، ويبقى متن الطرفية واضحاً وغير شفاف، والعلامات التبويبية وشريحة RTL زجاج مرتفع، وكل الأيقونات مرسومة كمتجهات بدلاً من محارف نصية.
+- خط الطرفية الافتراضي للتنصيب الجديد هو **Cascadia Mono 13**. الخط الذي اخترته في الإعدادات لا يتغيّر.
+- شريط البحث ولوحة الأوامر يُفتحان بتلاشٍ قصير بدلاً من الظهور المفاجئ. تتبع الحركات إعداد «إظهار الحركات» في Windows.
+- النص من اليمين إلى اليسار الصادر عن أدوات ترتّبه بنفسها (مثل Claude Code) يُستعاد الآن من سلوك الأداة نفسها لا من عنوان نافذتها. هذا يصلح انعكاس الفارسية والعربية على الأنظمة التي يختلف فيها العنوان.
+- يبحث المثبّت عن تنصيب سابق عبر السجل بدلاً من مجلد ثابت، فتبقى الترقية من المجلدات القديمة نظيفة.
+- تم التحقق من تباين النص في المظهرين وفق WCAG AA.
+
+### التغييرات في الإصدار 1.1.4
 
 - يدعم المثبّت الآن Windows 10 الإصدار 1809 (build 17763) وما بعده بدلاً من اشتراط الإصدار 2004.
 - رسالة واضحة من المثبّت تذكر الحد الأدنى المطلوب (نظام 64-bit وWindows 10 الإصدار 1809 أو أحدث) وكيفية التحقق منه عند عدم استيفاء المتطلبات.
