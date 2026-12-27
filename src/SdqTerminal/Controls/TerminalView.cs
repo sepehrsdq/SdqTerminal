@@ -130,7 +130,7 @@ public sealed class TerminalView : ContentControl
             _lineHeight != lineHeight || _fontKey != fontKey ||
             _snapshot?.Modes.AlternateScreen != snapshot.Modes.AlternateScreen)
             _layouts.Clear();
-        if (_fontKey != fontKey) _glyphCache.Clear();
+        if (_fontKey != fontKey) { _glyphCache.Clear(); _measureCache.Clear(); }
         _fontKey = fontKey;
         _snapshot = snapshot;
         _smartRtl = smartRtl;
@@ -484,19 +484,6 @@ public sealed class TerminalView : ContentControl
         // Text an application reordered for display keeps its own columns: only
         // the paragraph it mirrored takes part in bidi layout, so prompt marks
         // and padding stay where the application put them.
-        var paragraphStart = line.ParagraphStart ?? 0;
-        var paragraphEnd = line.ParagraphEnd ?? text.Length;
-        var paragraph = text[paragraphStart..paragraphEnd];
-        DirectionalSpan[] spans = paragraph.Length == 0
-            ? []
-            : line.ContainsRightToLeft
-                ? SmartRtl.GetDirectionalSpans(paragraph, baseRtl)
-                    .Select(span => span with { Start = span.Start + paragraphStart }).ToArray()
-                : [new DirectionalSpan(paragraphStart, paragraph.Length, false)];
-        var orderedSpans = new List<DirectionalSpan>(spans.Length + 2);
-        if (paragraphStart > 0) orderedSpans.Add(new DirectionalSpan(0, paragraphStart, false));
-        orderedSpans.AddRange(baseRtl ? spans.Reverse() : spans);
-        if (paragraphEnd < text.Length) orderedSpans.Add(new DirectionalSpan(paragraphEnd, text.Length - paragraphEnd, false));
         var cells = new List<DrawCell>();
         var glyphs = new List<DrawGlyph>();
         var widths = new List<(int Start, int Length, int Width)>();
@@ -507,16 +494,47 @@ public sealed class TerminalView : ContentControl
             widths.Add((enumerator.ElementIndex, element.Length,
                 element.EnumerateRunes().Max(TerminalBuffer.GetCellWidth)));
         }
+        // Cells are counted for the VT grid, but a right-to-left run is drawn at
+        // its face's natural width, which is narrower than one cell per letter.
+        // Measuring the run here lets the row be right-aligned and sized by what
+        // is actually painted instead of by the cell count the parser reported.
+        double Natural(int start, int length) => length <= 0 ? 0
+            : Measure(text.Substring(start, length), StyleAt(line, start));
+        var paragraphStart = line.ParagraphStart ?? 0;
+        var paragraphEnd = line.ParagraphEnd ?? text.Length;
+        var paragraph = text[paragraphStart..paragraphEnd];
+        DirectionalSpan[] spans = paragraph.Length == 0
+            ? []
+            : line.ContainsRightToLeft
+            ? SmartRtl.GetDirectionalSpans(paragraph, baseRtl)
+                    .Select(span => span with { Start = span.Start + paragraphStart }).ToArray()
+            : [new DirectionalSpan(paragraphStart, paragraph.Length, false)];
+        var orderedSpans = new List<DirectionalSpan>(spans.Length + 2);
+        if (paragraphStart > 0) orderedSpans.Add(new DirectionalSpan(0, paragraphStart, false));
+        orderedSpans.AddRange(baseRtl ? spans.Reverse() : spans);
+        if (paragraphEnd < text.Length) orderedSpans.Add(new DirectionalSpan(paragraphEnd, text.Length - paragraphEnd, false));
+
         var totalWidth = widths.Sum(item => item.Width) * _cellWidth;
+        if (line.ContainsRightToLeft)
+        {
+            totalWidth = 0;
+            foreach (var piece in SmartRtl.GetDirectionalSpans(text, baseRtl))
+                totalWidth += piece.IsRightToLeft ? Natural(piece.Start, piece.Length) : piece.Length * _cellWidth;
+        }
         var x = rightAlign ? Math.Max(0, _scroll.ViewportWidth - totalWidth) : 0;
         foreach (var span in orderedSpans)
         {
             var members = widths.Where(item => item.Start >= span.Start && item.Start < span.Start + span.Length).ToArray();
-            var spanWidth = members.Sum(item => item.Width) * _cellWidth;
+            var spanWidth = span.IsRightToLeft ? Natural(span.Start, span.Length) : members.Sum(item => item.Width) * _cellWidth;
+            // A right-to-left span is painted at its natural width, which is
+            // narrower than one cell per letter. Its cells share that width in
+            // proportion to their letter count, so backgrounds, selection and
+            // hit-testing cover exactly what is drawn instead of spilling past it.
+            var memberCells = span.IsRightToLeft && members.Length > 0 ? spanWidth / members.Sum(item => item.Width) : _cellWidth;
             var advance = 0.0;
             foreach (var member in members)
             {
-                var width = member.Width * _cellWidth;
+                var width = member.Width * memberCells;
                 var cellX = x + (span.IsRightToLeft ? spanWidth - advance - width : advance);
                 var style = StyleAt(line, member.Start);
                 cells.Add(new DrawCell(member.Start, member.Length, cellX, width, span.IsRightToLeft, style));
@@ -530,17 +548,38 @@ public sealed class TerminalView : ContentControl
             // Words still span ANSI style boundaries, preserving Arabic joining.
             if (span.IsRightToLeft && members.Length > 0)
             {
+                // Shape the whole run as one piece, then split it again only where
+                // the SGR style changes. A real Persian face keeps words and the
+                // spaces between them in their natural proportion; splitting at
+                // every space and stretching each word to its own cell count is
+                // what made words look wide and the gaps between them look wrong.
                 for (var i = 0; i < members.Length;)
                 {
-                    var start = i++;
-                    var whitespace = char.IsWhiteSpace(text[members[start].Start]);
-                    while (i < members.Length && char.IsWhiteSpace(text[members[i].Start]) == whitespace) i++;
-                    var firstOffset = members[start].Start;
-                    var endOffset = members[i - 1].Start + members[i - 1].Length;
+                    // Trailing padding carries whatever style erased it, which is not
+                    // part of the sentence; keeping it out of the run means the run
+                    // keeps the same shape whether the line was rewritten in italic
+                    // and restored, or never restyled at all.
+                    var content = members.Length;
+                    while (content > i && char.IsWhiteSpace(text[members[content - 1].Start])) content--;
+                    var firstOffset = members[i].Start;
+                    var style = StyleAt(line, firstOffset);
+                    var j = i + 1;
+                    while (j < content && StyleAt(line, members[j].Start) == style) j++;
+                    if (j == i + 1 && i >= content) j = members.Length;
+                    var endOffset = members[j - 1].Start + members[j - 1].Length;
                     var segment = cells.Where(cell => cell.Start >= firstOffset && cell.Start < endOffset).ToArray();
+                    // The run is painted at its natural width, so its frame is that
+                    // width, not the sum of the proportional cells laid out under it.
+                    // Clipping to the cell sum would trim the last letter's ink.
+                    var natural = Natural(firstOffset, endOffset - firstOffset);
+                    // The run ends flush with the right edge of the cells it covers and
+                    // extends left by its natural width, so its frame is exactly what
+                    // is painted and rows keep one shared right edge.
+                    var runRight = segment.Max(cell => cell.X + cell.Width);
                     glyphs.Add(new DrawGlyph(text.Substring(firstOffset, endOffset - firstOffset),
-                        segment.Min(cell => cell.X), segment.Sum(cell => cell.Width), true,
-                        firstOffset, StyleAt(line, firstOffset)));
+                        runRight - natural, natural, true,
+                        firstOffset, style));
+                    i = j;
                 }
             }
             x += spanWidth;
@@ -548,6 +587,23 @@ public sealed class TerminalView : ContentControl
         var result = new RowLayout(line, text, cells, glyphs);
         _layouts[row] = result;
         return result;
+    }
+
+    // Natural advance of a right-to-left run in the Persian face, cached per
+    // (text, style, font) because Layout runs for every visible row on redraw.
+    private readonly Dictionary<(string Text, TerminalStyle Style, string Font), double> _measureCache = [];
+    private double Measure(string text, TerminalStyle style)
+    {
+        var key = (text, style, _fontKey);
+        if (_measureCache.TryGetValue(key, out var cached)) return cached;
+        var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.RightToLeft,
+            new Typeface(AppFonts.PersianFamily, style.Italic ? FontStyles.Italic : FontStyle,
+                style.Bold ? FontWeights.Bold : FontWeight, FontStretch), FontSize, Brushes.Transparent,
+            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var width = formatted.WidthIncludingTrailingWhitespace;
+        if (_measureCache.Count >= 4096) _measureCache.Clear();
+        _measureCache[key] = width;
+        return width;
     }
 
     private static TerminalStyle StyleAt(TerminalLine line, int offset)
@@ -638,6 +694,10 @@ public sealed class TerminalView : ContentControl
     private void DrawRow(DrawingContext dc, RowLayout layout)
     {
         const double y = 0;
+        // Right-to-left runs are shaped first so their cells carry the positions
+        // the glyphs really land on; backgrounds and selection then follow the
+        // ink instead of the one-cell-per-letter grid the parser counted.
+        foreach (var glyph in layout.Glyphs.Where(g => g.Rtl && g.Text != " ")) Shape(glyph, layout, Links.Matches(layout.Text));
         // Merge adjacent backgrounds: fewer draw calls and no fractional-cell seams.
         var ordered = layout.Cells.OrderBy(cell => cell.X).ToArray();
         for (var index = 0; index < ordered.Length;)
@@ -662,18 +722,52 @@ public sealed class TerminalView : ContentControl
                 !links.Cast<Match>().Any(link => glyph.Start >= link.Index && glyph.Start < link.Index + link.Length))
                 continue;
             if (DrawBlock(dc, glyph, y) || DrawBox(dc, glyph, y)) continue;
-            var formatted = glyph.Formatted;
-            var cacheable = !glyph.Rtl && glyph.Text.Length == 1;
-            var isLink = links.Cast<Match>().Any(link => glyph.Start >= link.Index && glyph.Start < link.Index + link.Length);
-            var glyphKey = (glyph.Text, glyph.Style, isLink);
-            if (formatted is null && cacheable) _glyphCache.TryGetValue(glyphKey, out formatted);
-            if (formatted is null)
-            {
+            var formatted = Shape(glyph, layout, Links.Matches(layout.Text));
+            // Italic ink can extend past its advance width (notably f and j).
+            // Preserve that overhang; the surface still clips to the viewport.
+            var overhang = glyph.Style.Italic || FontStyle != FontStyles.Normal ? FontSize / 2 : 0;
+            // Clip horizontally to the run so long words never collide with a
+            // neighbour, but leave vertical headroom for the taller Persian face
+            // (the surface itself still clips to the viewport).
+            var vPad = glyph.Rtl ? Math.Max(0, formatted.Height - _lineHeight) / 2 + 2 : 0;
+            dc.PushClip(new RectangleGeometry(new Rect(glyph.X - overhang, y - vPad, glyph.Width + 2 * overhang, _lineHeight + 2 * vPad)));
+            // Latin is centred with a floor of zero so it never climbs above its row.
+            // The Persian face is taller than the monospaced line at the same size;
+            // it is centred for real, overflowing a little on both sides, the way
+            // a text editor sets Arabic script inside a Latin line height.
+            var rise = glyph.Rtl ? (_lineHeight - formatted.Height) / 2 : Math.Max(0, (_lineHeight - formatted.Height) / 2);
+            dc.DrawText(formatted, new Point(glyph.Rtl ? glyph.X + glyph.Width : glyph.X, y + rise));
+            dc.Pop();
+        }
+        foreach (var hidden in layout.Cells.Where(cell => cell.Style.Hidden))
+            dc.DrawRectangle(BrushFor(Colors(hidden.Style).Background), null,
+                new Rect(hidden.X, y, hidden.Width, _lineHeight));
+    }
+
+    // Builds (or fetches) the shaped text for a glyph and, for right-to-left
+    // runs, rewrites the cells it covers with the positions the glyphs really
+    // land on. Right-to-left text is drawn at the Persian face's natural width
+    // like a text editor would set it, never stretched to fill the cells the
+    // parser counted, so backgrounds, selection, links and the caret all follow
+    // this placement rather than the one-cell-per-letter grid.
+    private FormattedText Shape(DrawGlyph glyph, RowLayout layout, MatchCollection links)
+    {
+        var formatted = glyph.Formatted;
+        var cacheable = !glyph.Rtl && glyph.Text.Length == 1;
+        var isLink = links.Cast<Match>().Any(link => glyph.Start >= link.Index && glyph.Start < link.Index + link.Length);
+        var glyphKey = (glyph.Text, glyph.Style, isLink);
+        if (formatted is null && cacheable) _glyphCache.TryGetValue(glyphKey, out formatted);
+        if (formatted is null)
+        {
+            // Right-to-left runs take a real Persian face. The monospaced face has
+            // no Arabic letters, so it would otherwise fall back to whatever the
+            // system picks: mismatched metrics, broken joining, a floating look.
             formatted = new FormattedText(glyph.Text, CultureInfo.CurrentCulture,
                 glyph.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
-                new Typeface(glyph.Text.EnumerateRunes().Any(rune => rune.Value >= 0x1f000)
-                    ? new FontFamily("Segoe UI Emoji") : FontFamily, glyph.Style.Italic ? FontStyles.Italic : FontStyle,
-                    glyph.Style.Bold ? FontWeights.Bold : FontWeight, FontStretch), FontSize,
+                new Typeface(AppFonts.FamilyFor(glyph.Text, glyph.Rtl, FontFamily),
+                    glyph.Style.Italic ? FontStyles.Italic : FontStyle,
+                    glyph.Style.Bold ? FontWeights.Bold : FontWeight, FontStretch),
+                FontSize,
                 BrushFor(Colors(glyph.Style).Foreground), VisualTreeHelper.GetDpi(this).PixelsPerDip);
             for (var index = 0; index < glyph.Text.Length;)
             {
@@ -692,48 +786,36 @@ public sealed class TerminalView : ContentControl
             foreach (Match link in links)
             {
                 var start = Math.Max(glyph.Start, link.Index); var end = Math.Min(glyph.Start + glyph.Text.Length, link.Index + link.Length);
-                if (end <= start) continue;
-                if (glyph.Style.Hidden) continue;
+                if (end <= start || glyph.Style.Hidden) continue;
                 formatted.SetForegroundBrush(Brushes.CornflowerBlue, start - glyph.Start, end - start);
                 formatted.SetTextDecorations(TextDecorations.Underline, start - glyph.Start, end - start);
             }
-            glyph.Formatted = formatted;
             if (cacheable)
             {
                 if (_glyphCache.Count >= 2048) _glyphCache.Clear();
                 _glyphCache[glyphKey] = formatted;
             }
-            }
-            glyph.Formatted = formatted;
-            // Italic ink can extend past its advance width (notably f and j).
-            // Preserve that overhang; the surface still clips to the viewport.
-            var overhang = glyph.Style.Italic || FontStyle != FontStyles.Normal ? FontSize / 2 : 0;
-            dc.PushClip(new RectangleGeometry(new Rect(glyph.X - overhang, y, glyph.Width + 2 * overhang, _lineHeight)));
-            var scale = glyph.Rtl && formatted.WidthIncludingTrailingWhitespace > 0 ? glyph.Width / formatted.WidthIncludingTrailingWhitespace : 1;
-            var origin = glyph.Rtl ? glyph.X + glyph.Width : glyph.X;
-            if (glyph.Rtl && !string.IsNullOrWhiteSpace(glyph.Text))
-            {
-                // Selection, links and caret use the same shaped glyph positions
-                // that DrawText uses, including ligatures and variable-width letters.
-                for (var i = 0; i < layout.Cells.Count; i++)
-                {
-                    var cell = layout.Cells[i];
-                    if (cell.Start < glyph.Start || cell.Start >= glyph.Start + glyph.Text.Length) continue;
-                    var geometry = formatted.BuildHighlightGeometry(new Point(origin, 0), cell.Start - glyph.Start, cell.Length);
-                    if (geometry is null || geometry.Bounds.IsEmpty) continue;
-                    var bounds = geometry.Bounds;
-                    layout.Cells[i] = cell with { X = origin + (bounds.Left - origin) * scale, Width = bounds.Width * scale };
-                }
-            }
-            dc.PushTransform(new ScaleTransform(scale, 1, origin, y));
-            dc.DrawText(formatted, new Point(origin, y + Math.Max(0, (_lineHeight - formatted.Height) / 2)));
-            dc.Pop(); dc.Pop();
         }
-        foreach (var hidden in layout.Cells.Where(cell => cell.Style.Hidden))
-            dc.DrawRectangle(BrushFor(Colors(hidden.Style).Background), null,
-                new Rect(hidden.X, y, hidden.Width, _lineHeight));
+        // Also reached when the formatted text came from the cache: the glyph must
+        // carry it either way, or a repeated render would drop decorated spaces.
+        glyph.Formatted = formatted;
+        if (glyph.Rtl && !string.IsNullOrWhiteSpace(glyph.Text))
+        {
+            // Selection, links and caret use the same shaped glyph positions
+            // that DrawText uses, including ligatures and variable-width letters.
+            var origin = glyph.X + glyph.Width;
+            for (var i = 0; i < layout.Cells.Count; i++)
+            {
+                var cell = layout.Cells[i];
+                if (cell.Start < glyph.Start || cell.Start >= glyph.Start + glyph.Text.Length) continue;
+                var geometry = formatted.BuildHighlightGeometry(new Point(origin, 0), cell.Start - glyph.Start, cell.Length);
+                if (geometry is null || geometry.Bounds.IsEmpty) continue;
+                var bounds = geometry.Bounds;
+                layout.Cells[i] = cell with { X = bounds.Left, Width = bounds.Width };
+            }
+        }
+        return formatted;
     }
-
     private sealed class Surface : FrameworkElement
     {
         private readonly TerminalView _owner;

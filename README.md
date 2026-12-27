@@ -48,6 +48,10 @@
 
 SdqTerminal uses the Windows ConPTY API and works with command-line environments such as Command Prompt, PowerShell, WSL, Bash, developer tools, package managers and interactive terminal applications.
 
+### What's new in 1.2.1
+
+- Persian and Arabic are now set in a real Persian font (Vazirmatn when installed, otherwise Segoe UI) at the font's natural width instead of being stretched to the terminal grid. Letters join correctly, ZWNJ works, lines share one right edge, and Persian no longer looks smaller or flatter than the Latin text beside it.
+
 ### What's new in 1.2.0
 
 - A new look: the window frame is glass over a deep navy-to-teal curtain, the terminal body stays crisp and opaque, tabs and the RTL chip are raised glass, and every icon is drawn as a vector instead of a text character.
@@ -376,6 +380,10 @@ This project is licensed under the **GNU General Public License, version 3 (GPLv
 
 این برنامه با استفاده از Windows ConPTY می‌تواند محیط‌هایی مانند Command Prompt، PowerShell، WSL، Bash، ابزارهای توسعه، package managerها و برنامه‌های تعاملی ترمینال را اجرا کند.
 
+### تغییرات نسخهٔ 1.2.1
+
+- فارسی و عربی حالا با یک فونت فارسی واقعی (Vazirmatn اگر نصب باشد، وگرنه Segoe UI) و در عرض طبیعیِ فونت نمایش داده می‌شوند، نه کشیده‌شده به شبکهٔ ترمینال. حروف درست به هم می‌چسبند، نیم‌فاصله کار می‌کند، سطرها یک لبهٔ راست مشترک دارند و فارسی دیگر کوچک‌تر یا پهن‌تر از متن انگلیسی کنارش دیده نمی‌شود.
+
 ### تغییرات نسخهٔ 1.2.0
 
 - ظاهر تازه: قاب پنجره شیشه‌ای است روی پردهٔ سرمه‌ای‌به‌فیروزه‌ای، بدنهٔ ترمینال مات و خوانا می‌ماند، تب‌ها و چیپ RTL شیشهٔ برجسته‌اند و همهٔ آیکون‌ها به‌جای کاراکتر متنی، وکتور کشیده می‌شوند.
@@ -563,6 +571,10 @@ git push origin main
 **SdqTerminal** هو محاكي طرفية مفتوح المصدر لنظام Windows، طوّرته علامة **Sepehrsdq** لمستخدمي اللغة العربية والفارسية واللغات التي تُكتب من اليمين إلى اليسار. يدير البرنامج اتجاه النص العربي والفارسي والمختلط باستخدام Smart RTL مع الحفاظ على شبكة التطبيقات بملء الشاشة مع دعم ألوان ANSI والنصوص Unicode والروابط وأشرطة التقدم وتطبيقات سطر الأوامر التفاعلية.
 
 يعتمد البرنامج على Windows ConPTY، ويمكنه تشغيل Command Prompt وPowerShell وWSL وBash وأدوات المطورين ومديري الحزم وتطبيقات CLI وTUI.
+
+### الجديد في الإصدار 1.2.1
+
+- تُعرض الفارسية والعربية الآن بخط فارسي حقيقي (Vazirmatn إن كان مثبّتاً، وإلا Segoe UI) بالعرض الطبيعي للخط بدلاً من تمديدها إلى شبكة الطرفية. تتصل الحروف بشكل صحيح، ويعمل الفاصل الصفري (ZWNJ)، وتشترك الأسطر في حافة يمنى واحدة، ولم تعد الفارسية تبدو أصغر أو أعرض من النص اللاتيني بجانبها.
 
 ### الجديد في الإصدار 1.2.0
 

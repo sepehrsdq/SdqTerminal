@@ -11,11 +11,15 @@ public enum AppThemeKind
 
     public static class AppFonts
 {
-    // The terminal face is monospaced so every cell has one width. Persian and
-    // Arabic letters fall through to Segoe UI and Tahoma, which WPF shapes
-    // per glyph inside the fixed cell.
+    // The terminal face is monospaced so every cell has one width. None of
+    // the Windows monospaced faces carry Arabic letters, so right-to-left
+    // runs take a dedicated Persian face instead of an unpredictable
+    // system fallback: Vazirmatn when it is installed (real Persian yeh,
+    // keheh, digits and ZWNJ), otherwise Segoe UI, which ships with every
+    // supported Windows and has complete Arabic coverage.
     public const string Terminal = "Cascadia Mono, Consolas";
-    public const string TerminalPreview = "'Cascadia Mono','Consolas','Segoe UI',Tahoma";
+    public const string Persian = "Vazirmatn, Segoe UI, Tahoma";
+    public const string TerminalPreview = "'Cascadia Mono','Consolas','Vazirmatn','Segoe UI',Tahoma";
     public const string Ui = "Segoe UI";
 
     public const double TerminalSize = 13;
@@ -27,7 +31,16 @@ public enum AppThemeKind
     public const double Title = 13;        // palette title, dialog headings
 
     public static FontFamily TerminalFamily { get; } = new(Terminal);
+    public static FontFamily PersianFamily { get; } = new(Persian);
     public static FontFamily UiFamily { get; } = new(Ui);
+
+    // The face actually used for a run: the emoji face for symbols, a real
+    // Persian face for right-to-left text, and the chosen monospaced face
+    // for everything else.
+    public static FontFamily FamilyFor(string text, bool rightToLeft, FontFamily terminal) =>
+        text.EnumerateRunes().Any(rune => rune.Value >= 0x1f000) ? new FontFamily("Segoe UI Emoji")
+        : rightToLeft ? PersianFamily
+        : terminal;
 }
 
 public static class AppTheme

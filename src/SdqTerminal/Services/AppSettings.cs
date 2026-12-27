@@ -172,8 +172,17 @@ public static class AppSettings
         key.SetValue("ColorScheme", name ?? "", RegistryValueKind.String);
     }
 
+    // The test runner sets this so window tests never inherit the font saved in
+    // the registry of whoever runs them: a saved size changes the cell metrics,
+    // and layout thresholds would then pass or fail per machine.
+    public static readonly string? ForcedFontFamily =
+        Environment.GetEnvironmentVariable("SDQTERMINAL_TEST_FONT");
+
     public static TerminalFontSettings? LoadFont()
     {
+        if (!string.IsNullOrWhiteSpace(ForcedFontFamily))
+            return new TerminalFontSettings(ForcedFontFamily, 14, false, false);
+
         using var key = Registry.CurrentUser.OpenSubKey(SettingsKey);
         var family = key?.GetValue("FontFamily") as string;
 

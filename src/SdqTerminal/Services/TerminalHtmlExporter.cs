@@ -16,7 +16,7 @@ public static class TerminalHtmlExporter
         // WPF accepts a comma-separated family list; CSS needs each family quoted separately.
         static string QuoteFont(string name) => "'" + name.Trim().Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", "").Replace("\n", "") + "'";
         var font = string.Join(",", fontFamily.Split(',').Where(name => !string.IsNullOrWhiteSpace(name)).Select(QuoteFont));
-        var css = $"font-family:{font},'Segoe UI',Tahoma,Consolas,monospace;font-size:{fontSize.ToString(CultureInfo.InvariantCulture)}px;" +
+        var css = $"font-family:{font},'Vazirmatn','Segoe UI',Tahoma,Consolas,monospace;font-size:{fontSize.ToString(CultureInfo.InvariantCulture)}px;" +
             $"line-height:{lineHeight.ToString(CultureInfo.InvariantCulture)}px;font-weight:{(bold ? "bold" : "normal")};font-style:{(italic ? "italic" : "normal")};" +
             $"color:{Color(AppTheme.DefaultForeground)};background:{Color(AppTheme.DefaultBackground)}";
         var html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");

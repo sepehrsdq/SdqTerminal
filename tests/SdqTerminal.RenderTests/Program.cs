@@ -20,6 +20,8 @@ internal static partial class Program
     private static void Run()
     {
         if (Environment.GetCommandLineArgs().Contains("--macro-child")) { MacroTests.Child(); return; }
+        // Window tests must not read the font saved in this user's registry.
+        Environment.SetEnvironmentVariable("SDQTERMINAL_TEST_FONT", "Cascadia Mono, Consolas");
         var wslProbe = Array.IndexOf(Environment.GetCommandLineArgs(), "--wsl-path-probe");
         if (wslProbe >= 0) { WslPathProbe.Run(Environment.GetCommandLineArgs()[wslProbe + 1]); return; }
         var wslLaunchProbe = Array.IndexOf(Environment.GetCommandLineArgs(), "--wsl-launch-probe");
@@ -37,6 +39,7 @@ internal static partial class Program
         if (Environment.GetCommandLineArgs().Contains("--conpty-child")) { ConPtyPersianProbe.Child(); return; }
         if (Environment.GetCommandLineArgs().Contains("--conpty-persian")) { ConPtyPersianProbe.Run(); return; }
         if (Environment.GetCommandLineArgs().Contains("--banner")) { BannerCapture.Run(); return; }
+        if (Environment.GetCommandLineArgs().Contains("--persian-e2e")) { PersianE2E.Run(); return; }
         MacroTests.Run().GetAwaiter().GetResult();
         MacroV2Tests.Run().GetAwaiter().GetResult();
         CheckMacroUi();
@@ -103,6 +106,7 @@ internal static partial class Program
         CheckPersianWordWrapAndHtml();
         CheckApplicationOwnedBidi();
         CheckApplicationLayoutDetection();
+        CheckPersianTypography();
         CheckPreviewAndScrollCache();
         CheckPanes();
         CheckTabMenusAndColors();
@@ -163,8 +167,11 @@ internal static partial class Program
                 foreach (var cell in cells)
                 {
                     var start = (int)cell.GetType().GetProperty("Start")!.GetValue(cell)!;
-                    if (line[start] == ' ' && Math.Abs(Number(cell, "Width") - 10.8) > .01)
-                        throw new Exception("Persian word separator lost its cell width");
+                    // Persian runs now take the width of the real Persian face instead of
+                    // stretching every word to one cell per letter, so a space keeps a
+                    // real positive space width rather than one full monospace cell.
+                    if (line[start] == ' ' && (Number(cell, "Width") <= 0 || Number(cell, "Width") > 10.8 + .01))
+                        throw new Exception("Persian word separator lost a valid width: " + Number(cell, "Width"));
                 }
                 var logicalColumn = 0;
                 foreach (var cell in cells.OrderBy(cell => (int)cell.GetType().GetProperty("Start")!.GetValue(cell)!))

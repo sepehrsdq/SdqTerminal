@@ -34,7 +34,7 @@ internal static partial class Program
         Render(view, snapshot, "scroll-cache-back.png");
         if (!ReferenceEquals(original, RowDrawing(view, first))) throw new Exception("Scrolling back rebuilt cached Persian text");
         var fontHtml = WebUtility.HtmlDecode(TerminalHtmlExporter.Create([], "Cascadia Mono, Consolas", 18, 24));
-        if (!fontHtml.Contains("font-family:'Cascadia Mono','Consolas','Segoe UI',Tahoma")) throw new Exception("Browser font families or Persian fallback missing");
+        if (!fontHtml.Contains("font-family:'Cascadia Mono','Consolas','Vazirmatn','Segoe UI',Tahoma")) throw new Exception("Browser font families or Persian fallback missing");
         var directory = Path.Combine("artifacts", "render-checks", "preview-cleanup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var current = Path.Combine(directory, "preview-current.html");
